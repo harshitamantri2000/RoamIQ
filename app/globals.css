@@ -1,41 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  /* Surfaces — crisp, light, AI-product feel */
-  --color-canvas: #fafbfc;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f4f5f9;
-  --color-surface-elevated: #ffffff;
+  /* Soft Horizon Blue — calm, modern, restaurant-friendly */
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F1F5F9;
+  --color-surface-elevated: #FFFFFF;
 
   /* Borders */
-  --color-line: #e8eaef;
-  --color-line-strong: #d2d5dd;
+  --color-line: #E2E8F0;
+  --color-line-strong: #CBD5E1;
 
   /* Ink */
-  --color-ink: #14161c;
-  --color-ink-muted: #5b6170;
-  --color-ink-subtle: #8a91a0;
+  --color-ink: #1E2937;
+  --color-ink-muted: #64748B;
+  --color-ink-subtle: #94A3B8;
 
-  /* AI accent — electric indigo (Mixpanel-leaning) */
-  --color-accent: #7856ff;
-  --color-accent-hover: #6a47f0;
-  --color-accent-soft: #efe9ff;
-  --color-accent-softer: #f7f4ff;
-  --color-accent-ink: #4a2fb8;
+  /* Primary accent — soft horizon blue */
+  --color-accent: #60A5FA;
+  --color-accent-hover: #3B82F6;
+  --color-accent-soft: #BAE6FD;
+  --color-accent-softer: #EFF6FF;
+  --color-accent-ink: #1D4ED8;
 
-  /* Secondary accent — for AI glow/highlights */
-  --color-glow: #b76dff;
+  /* Secondary highlight (kept as accent alias — no purple/pink) */
+  --color-glow: #60A5FA;
 
-  /* Signals — cool clean, no orange/coral undertones */
-  --color-positive: #10a85e;
-  --color-positive-soft: #d1fae5;
-  --color-warning: #ca8a04;
-  --color-warning-soft: #fef9c3;
-  --color-negative: #dc2626;
-  --color-negative-soft: #fee2e2;
-  --color-negative-tint: #fff5f5;
-  --color-info: #2563eb;
-  --color-info-soft: #dbeafe;
+  /* Semantic colors — safely distinct from blue accent */
+  --color-positive: #10B981;
+  --color-positive-soft: #D1FAE5;
+  --color-warning: #F59E0B;
+  --color-warning-soft: #FEF3C7;
+  --color-negative: #EF4444;
+  --color-negative-soft: #FEE2E2;
+  --color-negative-tint: #FEF2F2;
+  --color-info: #3B82F6;
+  --color-info-soft: #DBEAFE;
 }
 
 @theme inline {
@@ -80,22 +80,28 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* AI gradient — purple → pink, used sparingly for AI markers */
+/* Flat-blue "brand mark" container — no gradient. Kept .ai-gradient
+   class name only for backwards-compat across the codebase. */
 .ai-gradient {
-  background: linear-gradient(135deg, #7856ff 0%, #b76dff 100%);
+  background: var(--color-accent);
 }
 
 .ai-gradient-text {
-  background: linear-gradient(135deg, #7856ff 0%, #b76dff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+  color: var(--color-accent);
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  -webkit-text-fill-color: unset;
 }
 
-/* Subtle AI glow — for the briefing pulse and active states */
+/* Soft elevated card shadow — the only shadow style we use */
+.card-shadow {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04),
+              0 1px 2px rgba(15, 23, 42, 0.02);
+}
+
+/* Subtle ring for active/focused states (replaces ai-glow) */
 .ai-glow {
-  box-shadow: 0 0 0 4px rgba(120, 86, 255, 0.08), 0 0 12px rgba(120, 86, 255, 0.25);
+  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.12);
 }
 
 @keyframes pulse-soft {
@@ -113,7 +119,6 @@ body {
   animation: pulse-soft 2.4s ease-in-out infinite;
 }
 
-/* Subtle entrance shimmer for AI-generated content */
 @keyframes shimmer-in {
   0% {
     opacity: 0;

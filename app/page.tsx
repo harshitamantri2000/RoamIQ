@@ -718,7 +718,7 @@ function SiteHeader() {
           </button>
           <a
             href="/today"
-            className="flex items-center gap-1.5 rounded-full ai-gradient px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-[0_2px_8px_rgba(120,86,255,0.25)] transition-all hover:scale-[1.03]"
+            className="flex items-center gap-1.5 rounded-full ai-gradient px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-[0_2px_8px_rgba(96,165,250,0.25)] transition-all hover:scale-[1.03]"
             aria-label="Try the new design"
           >
             <Sparkles className="h-3 w-3" strokeWidth={2.5} />
@@ -786,10 +786,8 @@ function CriticalCard({
     <button
       type="button"
       onClick={onInvestigate}
-      className="group relative w-full text-left overflow-hidden rounded-xl border border-line bg-surface pl-5 pr-5 py-4 transition-all hover:border-negative/40 hover:shadow-[0_2px_16px_rgba(220,38,38,0.08)]"
+      className="group relative w-full text-left overflow-hidden rounded-xl border border-negative/30 bg-surface card-shadow pl-5 pr-5 py-4 transition-all hover:shadow-[0_4px_16px_rgba(15,23,42,0.06)]"
     >
-      <span className="absolute left-0 top-0 h-full w-[3px] bg-negative" />
-
       <div className="flex items-start gap-4">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-negative-soft text-negative">
           <TrendingDown className="h-5 w-5" strokeWidth={2.25} />
@@ -903,7 +901,7 @@ function AnomalyCard({
       <button
         type="button"
         onClick={onInvestigate}
-        className="group flex w-full flex-col text-left rounded-xl border border-line bg-surface p-4 transition-all hover:border-accent/30 hover:shadow-[0_2px_12px_rgba(120,86,255,0.06)]"
+        className="group flex w-full flex-col text-left rounded-xl border border-line bg-surface p-4 transition-all hover:border-accent/30 hover:shadow-[0_2px_12px_rgba(96,165,250,0.06)]"
       >
         {body}
       </button>
@@ -931,7 +929,7 @@ function FloatingCopilotButton({
     <button
       onClick={onClick}
       aria-label="Ask RoamIQ"
-      className={`fixed bottom-6 right-6 z-10 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(120,86,255,0.35)] transition-all duration-300 hover:scale-105 hover:shadow-[0_12px_36px_rgba(120,86,255,0.45)] ${
+      className={`fixed bottom-6 right-6 z-10 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(96,165,250,0.35)] transition-all duration-300 hover:scale-105 hover:shadow-[0_12px_36px_rgba(96,165,250,0.45)] ${
         isOpen
           ? "translate-y-3 scale-75 opacity-0 pointer-events-none"
           : "translate-y-0 scale-100 opacity-100"
@@ -1036,7 +1034,7 @@ function FollowUpInput({ onSend }: { onSend: (q: string) => void }) {
   return (
     <div className="shrink-0 border-t border-line px-5 py-4">
       <div className="w-full">
-        <div className="group flex items-center gap-3 rounded-xl border border-line bg-surface pl-4 pr-2 py-2.5 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(120,86,255,0.08)]">
+        <div className="group flex items-center gap-3 rounded-xl border border-line bg-surface pl-4 pr-2 py-2.5 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]">
           <Sparkles
             className="h-4 w-4 shrink-0 text-accent"
             strokeWidth={2.25}
@@ -1578,9 +1576,9 @@ function ImpactChain({
                 isLast ? outcomeClasses.container : "border-line bg-surface"
               } ${
                 hasDrilldown
-                  ? "cursor-pointer hover:border-accent/30 hover:shadow-[0_2px_8px_rgba(120,86,255,0.04)]"
+                  ? "cursor-pointer hover:border-accent/30 hover:shadow-[0_2px_8px_rgba(96,165,250,0.04)]"
                   : "cursor-default"
-              } ${isExpanded ? "border-accent/40 shadow-[0_2px_8px_rgba(120,86,255,0.06)]" : ""}`}
+              } ${isExpanded ? "border-accent/40 shadow-[0_2px_8px_rgba(96,165,250,0.06)]" : ""}`}
             >
               <span
                 className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular ${
@@ -1935,7 +1933,7 @@ function BriefView({
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(120,86,255,0.08)]"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]"
           />
         </div>
 
@@ -1947,7 +1945,7 @@ function BriefView({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={11}
-            className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(120,86,255,0.08)]"
+            className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]"
           />
         </div>
 
@@ -1996,7 +1994,7 @@ function BriefView({
           <button
             type="button"
             onClick={onSend}
-            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(120,86,255,0.25)] transition-all hover:scale-[1.02]"
+            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(96,165,250,0.25)] transition-all hover:scale-[1.02]"
           >
             <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
             Send brief

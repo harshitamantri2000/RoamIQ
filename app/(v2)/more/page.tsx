@@ -74,7 +74,7 @@ export default function MorePage() {
               <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 rounded-lg ai-gradient px-3 py-1.5 text-[12px] font-semibold text-white shadow-[0_2px_8px_rgba(120,86,255,0.25)] transition-all hover:scale-[1.02]"
+                  className="flex items-center gap-1.5 rounded-lg ai-gradient px-3 py-1.5 text-[12px] font-semibold text-white shadow-[0_2px_8px_rgba(96,165,250,0.25)] transition-all hover:scale-[1.02]"
                 >
                   <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
                   <span>Generate now</span>

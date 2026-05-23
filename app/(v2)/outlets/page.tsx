@@ -234,10 +234,8 @@ function OutletCard({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border ${tokens.border} bg-surface p-5 transition-all hover:shadow-[0_2px_16px_rgba(20,22,28,0.05)]`}
+      className={`relative overflow-hidden rounded-2xl border ${tokens.border} bg-surface card-shadow p-5 transition-all hover:shadow-[0_4px_16px_rgba(15,23,42,0.06)]`}
     >
-      <span className={`absolute left-0 top-0 h-full w-[3px] ${tokens.stripe}`} />
-
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">

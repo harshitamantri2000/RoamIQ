@@ -263,7 +263,7 @@ function ActionRow({
           <button
             type="button"
             onClick={onOpen}
-            className="group/btn flex items-center gap-1 rounded-lg ai-gradient px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-[0_2px_8px_rgba(120,86,255,0.25)] transition-all hover:scale-[1.02]"
+            className="group/btn flex items-center gap-1 rounded-lg ai-gradient px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-[0_2px_8px_rgba(96,165,250,0.25)] transition-all hover:scale-[1.02]"
           >
             <span>Open draft</span>
             <ArrowUpRight

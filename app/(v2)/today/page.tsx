@@ -207,7 +207,7 @@ function BriefPlayer({ onAsk }: { onAsk: (q: string) => void }) {
         onClick={() => setState("playing")}
         className="group relative flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 text-[12.5px] font-medium text-ink transition-all hover:border-accent/30 hover:bg-accent-softer hover:text-accent-ink"
       >
-        <span className="ai-gradient grid h-8 w-8 place-items-center rounded-md text-white shadow-[0_4px_14px_rgba(120,86,255,0.3)]">
+        <span className="ai-gradient grid h-8 w-8 place-items-center rounded-md text-white shadow-[0_4px_14px_rgba(96,165,250,0.3)]">
           <Play className="h-3.5 w-3.5 translate-x-[1px]" strokeWidth={2.5} />
         </span>
         <div className="text-left">
@@ -375,10 +375,7 @@ function HeroCritical({ onAsk }: { onAsk: (q: string) => void }) {
   const sourcesShort = "POS · Swiggy · Roster";
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-negative/30 bg-surface shadow-[0_4px_24px_rgba(220,38,38,0.06)]">
-      <span className="absolute left-0 top-0 h-full w-[3px] bg-negative" />
-      <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-negative-soft/60 blur-3xl" />
-
+    <div className="relative overflow-hidden rounded-2xl border border-negative/25 bg-surface card-shadow">
       <div className="relative p-6">
         <div className="flex items-center gap-2">
           <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-negative" />
@@ -459,7 +456,7 @@ function HeroCritical({ onAsk }: { onAsk: (q: string) => void }) {
             onClick={() =>
               onAsk("Brief Priya about Ahmedabad Satellite this weekend")
             }
-            className="group flex items-center gap-2 rounded-xl ai-gradient px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_4px_16px_rgba(120,86,255,0.3)] transition-all hover:scale-[1.02]"
+            className="group flex items-center gap-2 rounded-xl ai-gradient px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_4px_16px_rgba(96,165,250,0.3)] transition-all hover:scale-[1.02]"
           >
             <Phone className="h-3.5 w-3.5" strokeWidth={2.5} />
             <span>Do this now — Brief Priya</span>
@@ -1168,7 +1165,7 @@ function PriorityCard({
         <button
           type="button"
           onClick={onAction}
-          className="group shrink-0 flex items-center gap-1.5 rounded-lg ai-gradient px-3 py-2 text-[12.5px] font-semibold text-white shadow-[0_2px_10px_rgba(120,86,255,0.25)] transition-all hover:scale-[1.02]"
+          className="group shrink-0 flex items-center gap-1.5 rounded-lg ai-gradient px-3 py-2 text-[12.5px] font-semibold text-white shadow-[0_2px_10px_rgba(96,165,250,0.25)] transition-all hover:scale-[1.02]"
         >
           <span>{priority.ctaLabel}</span>
           <ArrowRight

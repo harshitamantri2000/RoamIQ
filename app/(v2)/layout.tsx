@@ -124,7 +124,7 @@ function TopBar() {
   return (
     <header className="shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md">
       <div className="flex h-14 items-center gap-3 px-6">
-        <div className="flex flex-1 max-w-[640px] items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(120,86,255,0.08)]">
+        <div className="flex flex-1 max-w-[640px] items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]">
           <Search className="h-4 w-4 shrink-0 text-ink-subtle" strokeWidth={2.25} />
           <input
             type="text"
@@ -171,7 +171,7 @@ function MicFab() {
         onClick={() => setOpen((s) => !s)}
         aria-label="Ask by voice"
         title="Click to ask by voice"
-        className={`group fixed bottom-6 right-6 z-30 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(120,86,255,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_36px_rgba(120,86,255,0.45)] ${
+        className={`group fixed bottom-6 right-6 z-30 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(96,165,250,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_36px_rgba(96,165,250,0.45)] ${
           open ? "scale-110 ring-4 ring-accent/30" : ""
         }`}
       >

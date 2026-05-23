@@ -326,7 +326,7 @@ function Footer({
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
-            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(120,86,255,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(96,165,250,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
           >
             <span>Continue</span>
             <ArrowRight
@@ -355,7 +355,7 @@ function WelcomeStep({
     <div className="shimmer-in">
       <div className="flex flex-col items-center text-center">
         <div className="relative">
-          <span className="ai-gradient grid h-14 w-14 place-items-center rounded-2xl shadow-[0_8px_28px_rgba(120,86,255,0.35)]">
+          <span className="ai-gradient grid h-14 w-14 place-items-center rounded-2xl shadow-[0_8px_28px_rgba(96,165,250,0.35)]">
             <Sparkles className="h-7 w-7 text-white" strokeWidth={2.25} />
           </span>
           <span className="pulse-dot absolute -right-1 -top-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
@@ -394,7 +394,7 @@ function WelcomeStep({
         <button
           type="button"
           onClick={onStart}
-          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(120,86,255,0.35)] transition-all hover:scale-[1.02]"
+          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(96,165,250,0.35)] transition-all hover:scale-[1.02]"
         >
           <span>Start setup</span>
           <ArrowRight
@@ -644,7 +644,7 @@ function TextInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(120,86,255,0.08)]"
+        className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]"
       />
     </div>
   );
@@ -852,7 +852,7 @@ function AnalyzeStep({
     <div className="shimmer-in">
       <div className="flex flex-col items-center text-center">
         <div className="relative">
-          <span className="ai-gradient grid h-14 w-14 place-items-center rounded-2xl shadow-[0_8px_28px_rgba(120,86,255,0.35)]">
+          <span className="ai-gradient grid h-14 w-14 place-items-center rounded-2xl shadow-[0_8px_28px_rgba(96,165,250,0.35)]">
             <Sparkles className="h-7 w-7 text-white" strokeWidth={2.25} />
           </span>
           <span className="pulse-dot absolute -right-1 -top-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
@@ -937,7 +937,7 @@ function ValueMomentStep({
   return (
     <div className="shimmer-in">
       <div className="flex items-start gap-3">
-        <span className="ai-gradient mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg shadow-[0_4px_14px_rgba(120,86,255,0.3)]">
+        <span className="ai-gradient mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg shadow-[0_4px_14px_rgba(96,165,250,0.3)]">
           <Sparkles className="h-4 w-4 text-white" strokeWidth={2.5} />
         </span>
         <div className="min-w-0 flex-1">
@@ -1002,7 +1002,7 @@ function ValueMomentStep({
         <button
           type="button"
           onClick={onFinish}
-          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(120,86,255,0.35)] transition-all hover:scale-[1.02]"
+          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(96,165,250,0.35)] transition-all hover:scale-[1.02]"
         >
           <span>Open my Today dashboard</span>
           <ArrowRight
