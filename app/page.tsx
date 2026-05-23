@@ -627,7 +627,26 @@ export default function Home() {
         <SiteHeader />
 
         <main className="flex-1 overflow-hidden">
-          <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-24">
+          <div className="mx-auto w-full max-w-3xl px-6 pt-6 pb-24">
+            <a
+              href="/today"
+              className="group mb-6 flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-softer px-4 py-2.5 transition-all hover:border-accent/50"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="rounded-md bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                  Legacy view
+                </span>
+                <span className="text-[12.5px] text-ink truncate">
+                  You&rsquo;re looking at the previous design.{" "}
+                  <span className="font-semibold">Open the new RoamIQ →</span>
+                </span>
+              </div>
+              <Sparkles
+                className="h-3.5 w-3.5 shrink-0 text-accent transition-transform group-hover:scale-110"
+                strokeWidth={2.5}
+              />
+            </a>
+
             <section className="mb-8">
               <h1 className="text-[34px] font-semibold tracking-[-0.02em] leading-[1.05] text-ink">
                 Good morning, Harshita

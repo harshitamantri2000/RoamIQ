@@ -13,6 +13,7 @@ export type Outlet = {
   todaySales: number; // in ₹
   targetSales: number;
   yesterdaySales: number;
+  sameDayLastWeekSales: number; // Monday last week — the honest comparison for QSR
   weekendDelta: number; // percent change vs prior weekend
   rating: number;
   staffStrength: number;
@@ -33,6 +34,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 28000,
     targetSales: 48000,
     yesterdaySales: 33000,
+    sameDayLastWeekSales: 34000,
     weekendDelta: -18,
     rating: 3.9,
     staffStrength: 4,
@@ -51,6 +53,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 51000,
     targetSales: 48000,
     yesterdaySales: 47000,
+    sameDayLastWeekSales: 48000,
     weekendDelta: 2,
     rating: 4.5,
     staffStrength: 6,
@@ -68,6 +71,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 46000,
     targetSales: 50000,
     yesterdaySales: 49000,
+    sameDayLastWeekSales: 47000,
     weekendDelta: -1,
     rating: 4.4,
     staffStrength: 6,
@@ -85,6 +89,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 44000,
     targetSales: 42000,
     yesterdaySales: 41000,
+    sameDayLastWeekSales: 42000,
     weekendDelta: 3,
     rating: 4.6,
     staffStrength: 5,
@@ -102,6 +107,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 39000,
     targetSales: 38000,
     yesterdaySales: 37000,
+    sameDayLastWeekSales: 38000,
     weekendDelta: 1,
     rating: 4.5,
     staffStrength: 5,
@@ -119,6 +125,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 36000,
     targetSales: 42000,
     yesterdaySales: 38000,
+    sameDayLastWeekSales: 38000,
     weekendDelta: -2,
     rating: 4.2,
     staffStrength: 5,
@@ -137,6 +144,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 41000,
     targetSales: 40000,
     yesterdaySales: 40000,
+    sameDayLastWeekSales: 40000,
     weekendDelta: 0,
     rating: 4.5,
     staffStrength: 5,
@@ -154,6 +162,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 38000,
     targetSales: 44000,
     yesterdaySales: 40000,
+    sameDayLastWeekSales: 40000,
     weekendDelta: -3,
     rating: 4.1,
     staffStrength: 5,
@@ -172,6 +181,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 47000,
     targetSales: 45000,
     yesterdaySales: 44000,
+    sameDayLastWeekSales: 45000,
     weekendDelta: 1,
     rating: 4.5,
     staffStrength: 5,
@@ -189,6 +199,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 58000,
     targetSales: 55000,
     yesterdaySales: 53000,
+    sameDayLastWeekSales: 54000,
     weekendDelta: 2,
     rating: 4.6,
     staffStrength: 7,
@@ -206,6 +217,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 53000,
     targetSales: 52000,
     yesterdaySales: 50000,
+    sameDayLastWeekSales: 51000,
     weekendDelta: 1,
     rating: 4.7,
     staffStrength: 6,
@@ -223,6 +235,7 @@ export const OUTLETS: Outlet[] = [
     todaySales: 35000,
     targetSales: 36000,
     yesterdaySales: 34000,
+    sameDayLastWeekSales: 34000,
     weekendDelta: 0,
     rating: 4.4,
     staffStrength: 4,
@@ -232,6 +245,10 @@ export const OUTLETS: Outlet[] = [
 export const totalToday = OUTLETS.reduce((sum, o) => sum + o.todaySales, 0);
 export const totalTarget = OUTLETS.reduce((sum, o) => sum + o.targetSales, 0);
 export const totalYesterday = OUTLETS.reduce((sum, o) => sum + o.yesterdaySales, 0);
+export const totalSameDayLastWeek = OUTLETS.reduce(
+  (sum, o) => sum + o.sameDayLastWeekSales,
+  0
+);
 
 export function outletsByStatus(status: OutletStatus) {
   return OUTLETS.filter((o) => o.status === status);

@@ -181,11 +181,16 @@ export default function MorePage() {
               <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold text-ink leading-tight">
-                Original briefing home
+              <div className="flex items-center gap-1.5">
+                <div className="text-[13px] font-semibold text-ink leading-tight">
+                  Legacy briefing home
+                </div>
+                <span className="rounded bg-surface-muted px-1 py-px text-[9px] font-semibold uppercase tracking-wider text-ink-subtle">
+                  archived
+                </span>
               </div>
               <div className="mt-0.5 text-[11.5px] text-ink-muted">
-                Compare with the prior design
+                The previous design, kept for reference only
               </div>
             </div>
             <ArrowUpRight

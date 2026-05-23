@@ -225,9 +225,10 @@ function OutletCard({
           label: "Healthy",
         };
 
-  const targetPct = Math.round(
-    (outlet.todaySales / outlet.targetSales) * 100
-  );
+  const lastWeekDelta =
+    ((outlet.todaySales - outlet.sameDayLastWeekSales) /
+      outlet.sameDayLastWeekSales) *
+    100;
   const yestDelta =
     ((outlet.todaySales - outlet.yesterdaySales) / outlet.yesterdaySales) * 100;
 
@@ -267,7 +268,11 @@ function OutletCard({
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2">
-        <Stat label="vs target" value={`${targetPct}%`} positive={targetPct >= 100} />
+        <Stat
+          label="vs last wk"
+          value={`${lastWeekDelta >= 0 ? "+" : ""}${lastWeekDelta.toFixed(0)}%`}
+          positive={lastWeekDelta >= 0}
+        />
         <Stat
           label="vs yest."
           value={`${yestDelta >= 0 ? "+" : ""}${yestDelta.toFixed(0)}%`}
