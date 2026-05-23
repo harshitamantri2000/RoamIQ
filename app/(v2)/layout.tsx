@@ -162,63 +162,156 @@ function TopBar() {
 
 function MicFab() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((s) => !s)}
         aria-label="Ask by voice"
         title="Click to ask by voice"
-        className="group fixed bottom-6 right-6 z-20 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(120,86,255,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_36px_rgba(120,86,255,0.45)]"
+        className={`group fixed bottom-6 right-6 z-30 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(120,86,255,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_36px_rgba(120,86,255,0.45)] ${
+          open ? "scale-110 ring-4 ring-accent/30" : ""
+        }`}
       >
         <Mic className="h-5 w-5" strokeWidth={2.5} />
-        <span className="pulse-dot absolute -top-1 -right-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
+        {!open && (
+          <span className="pulse-dot absolute -top-1 -right-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
+        )}
       </button>
-      {open && <VoiceModal onClose={() => setOpen(false)} />}
+      {open && (
+        <VoiceSheet
+          pathname={pathname}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
 
-const VOICE_QUERY = "How is Ahmedabad Satellite doing right now?";
+type VoiceContext = {
+  contextLabel: string;
+  defaultQuery: string;
+  examples: string[];
+};
 
-function VoiceModal({ onClose }: { onClose: () => void }) {
+function getVoiceContext(pathname: string): VoiceContext {
+  if (pathname.startsWith("/chat")) {
+    return {
+      contextLabel: "In Chat",
+      defaultQuery: "Show me something I haven't seen yet",
+      examples: [
+        "What changed since yesterday?",
+        "Compare my outlets this week",
+        "Which outlets are healthy?",
+      ],
+    };
+  }
+  if (pathname.startsWith("/outlets")) {
+    return {
+      contextLabel: "On Outlets",
+      defaultQuery: "Which outlet needs me next?",
+      examples: [
+        "Tell me about Mumbai Andheri",
+        "Compare Gujarat vs Maharashtra",
+        "Where is staff attendance low?",
+      ],
+    };
+  }
+  if (pathname.startsWith("/actions")) {
+    return {
+      contextLabel: "In Actions",
+      defaultQuery: "Walk me through my pending drafts",
+      examples: [
+        "What still needs to be sent?",
+        "Any follow-ups due today?",
+        "Read me the brief for Priya",
+      ],
+    };
+  }
+  if (pathname.startsWith("/more")) {
+    return {
+      contextLabel: "On More",
+      defaultQuery: "Generate this week's review",
+      examples: [
+        "Brief me on this morning",
+        "What needs my attention?",
+        "Disconnect Swiggy",
+      ],
+    };
+  }
+  // Default — Today
+  return {
+    contextLabel: "On Today",
+    defaultQuery: "Tell me more about the critical alert",
+    examples: [
+      "Why is Ahmedabad down?",
+      "Give me 2 actions for today",
+      "How is the paneer wrap performing?",
+    ],
+  };
+}
+
+type VoicePhase = "listening" | "transcribing" | "sending";
+
+function VoiceSheet({
+  pathname,
+  onClose,
+}: {
+  pathname: string;
+  onClose: () => void;
+}) {
   const router = useRouter();
-  const [phase, setPhase] = useState<"listening" | "transcribing" | "sending">(
-    "listening"
-  );
+  const context = getVoiceContext(pathname);
+  const [phase, setPhase] = useState<VoicePhase>("listening");
   const [transcript, setTranscript] = useState("");
-  const targetRef = useRef(VOICE_QUERY);
+  const targetRef = useRef(context.defaultQuery);
 
+  const sendQuery = (q: string) => {
+    targetRef.current = q;
+    setTranscript(q);
+    setPhase("sending");
+  };
+
+  // Listening → start transcribing the default after a short delay
   useEffect(() => {
-    const t1 = setTimeout(() => setPhase("transcribing"), 1400);
-    return () => clearTimeout(t1);
-  }, []);
+    if (phase !== "listening") return;
+    const t = setTimeout(() => setPhase("transcribing"), 1800);
+    return () => clearTimeout(t);
+  }, [phase]);
 
+  // Transcribing → type out the target string
   useEffect(() => {
     if (phase !== "transcribing") return;
     const target = targetRef.current;
-    let i = 0;
+    let i = transcript.length;
+    if (i >= target.length) {
+      const t = setTimeout(() => setPhase("sending"), 400);
+      return () => clearTimeout(t);
+    }
     const id = setInterval(() => {
       i += 1;
       setTranscript(target.slice(0, i));
       if (i >= target.length) {
         clearInterval(id);
-        setTimeout(() => setPhase("sending"), 600);
+        setTimeout(() => setPhase("sending"), 400);
       }
     }, 35);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, transcript.length]);
 
+  // Sending → route to chat
   useEffect(() => {
     if (phase !== "sending") return;
     const t = setTimeout(() => {
       router.push(`/chat?q=${encodeURIComponent(targetRef.current)}`);
       onClose();
-    }, 700);
+    }, 600);
     return () => clearTimeout(t);
   }, [phase, router, onClose]);
 
+  // Esc to close
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -228,62 +321,108 @@ function VoiceModal({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 backdrop-blur-sm shimmer-in"
-      onClick={onClose}
-    >
+    <>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-[440px] max-w-[92vw] rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_64px_rgba(20,22,28,0.25)]"
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-        >
-          <X className="h-3.5 w-3.5" strokeWidth={2.25} />
-        </button>
-
-        <div className="flex items-center gap-2">
-          <span className="ai-gradient grid h-7 w-7 place-items-center rounded-md">
-            <Mic className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
-          </span>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
-            {phase === "listening"
-              ? "Listening…"
-              : phase === "transcribing"
-              ? "Got it — transcribing"
-              : "Sending to RoamIQ"}
-          </span>
+        className="fixed inset-0 z-20 bg-ink/10 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden
+      />
+      <div className="fixed bottom-24 right-6 z-30 w-[420px] max-w-[94vw] rounded-2xl border border-line bg-surface shadow-[0_24px_64px_rgba(20,22,28,0.18)] shimmer-in">
+        <div className="flex items-center justify-between border-b border-line/70 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <span className="ai-gradient grid h-6 w-6 place-items-center rounded-md">
+              <Mic className="h-3 w-3 text-white" strokeWidth={2.5} />
+            </span>
+            <div>
+              <div className="text-[11.5px] font-semibold leading-tight text-ink">
+                {phase === "listening"
+                  ? "Listening…"
+                  : phase === "transcribing"
+                  ? "Got it — transcribing"
+                  : "Sending to RoamIQ"}
+              </div>
+              <div className="text-[10.5px] text-ink-subtle leading-tight">
+                {context.contextLabel} · ask anything about your outlets
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid h-7 w-7 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+          >
+            <X className="h-3.5 w-3.5" strokeWidth={2.25} />
+          </button>
         </div>
 
-        <div className="mt-5 flex h-16 items-center justify-center gap-1.5">
-          <Waveform active={phase === "listening" || phase === "transcribing"} />
-        </div>
+        <div className="px-4 py-3">
+          <div className="flex h-14 items-center justify-center gap-1.5">
+            <Waveform active={phase !== "sending"} />
+          </div>
 
-        <div className="mt-4 min-h-[64px] rounded-xl border border-line bg-surface-muted/40 px-4 py-3 text-[14.5px] leading-snug text-ink">
-          {transcript ? (
-            <>
-              <span>{transcript}</span>
-              {phase === "transcribing" && (
-                <span className="ml-0.5 inline-block h-4 w-0.5 align-middle bg-accent animate-pulse" />
-              )}
-            </>
-          ) : (
-            <span className="text-ink-subtle italic">Say something…</span>
+          <div className="mt-2 min-h-[52px] rounded-xl border border-line bg-surface-muted/40 px-3.5 py-2.5 text-[14px] leading-snug text-ink">
+            {transcript ? (
+              <>
+                <span>{transcript}</span>
+                {phase === "transcribing" && (
+                  <span className="ml-0.5 inline-block h-3.5 w-0.5 align-middle bg-accent animate-pulse" />
+                )}
+              </>
+            ) : (
+              <span className="text-ink-subtle italic">
+                Say something — or pick one below
+              </span>
+            )}
+          </div>
+
+          {phase === "listening" && (
+            <div className="mt-3 shimmer-in">
+              <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                Try saying
+              </div>
+              <div className="space-y-1.5">
+                {context.examples.map((ex) => (
+                  <button
+                    key={ex}
+                    type="button"
+                    onClick={() => sendQuery(ex)}
+                    className="group flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-[12.5px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Mic
+                        className="h-3 w-3 text-ink-subtle transition-colors group-hover:text-accent"
+                        strokeWidth={2.5}
+                      />
+                      <span>&ldquo;{ex}&rdquo;</span>
+                    </span>
+                    <span className="text-[10.5px] text-ink-subtle">Send</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {phase === "sending" && (
+            <div className="mt-3 flex items-center gap-2 text-[12px] text-accent-ink shimmer-in">
+              <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
+              <span>Opening Chat…</span>
+            </div>
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between text-[11.5px] text-ink-subtle">
+        <div className="flex items-center justify-between gap-2 border-t border-line/70 px-4 py-2.5 text-[10.5px] text-ink-subtle">
           <span>
-            Tip — try &ldquo;why is refunds rising&rdquo; or &ldquo;deep dive on
-            Mumbai Bandra&rdquo;
+            {phase === "listening"
+              ? "Tip — release pauses, click a phrase to send"
+              : phase === "transcribing"
+              ? "Auto-sending when done"
+              : "Routing to RoamIQ Chat"}
           </span>
-          <span>Press Esc to cancel</span>
+          <span>Esc to cancel</span>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
