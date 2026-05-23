@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  /* Surfaces — crisp, light, AI-product feel */
+  --color-canvas: #fafbfc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f5f9;
+  --color-surface-elevated: #ffffff;
+
+  /* Borders */
+  --color-line: #e8eaef;
+  --color-line-strong: #d2d5dd;
+
+  /* Ink */
+  --color-ink: #14161c;
+  --color-ink-muted: #5b6170;
+  --color-ink-subtle: #8a91a0;
+
+  /* AI accent — electric indigo (Mixpanel-leaning) */
+  --color-accent: #7856ff;
+  --color-accent-hover: #6a47f0;
+  --color-accent-soft: #efe9ff;
+  --color-accent-softer: #f7f4ff;
+  --color-accent-ink: #4a2fb8;
+
+  /* Secondary accent — for AI glow/highlights */
+  --color-glow: #b76dff;
+
+  /* Signals — cool clean, no orange/coral undertones */
+  --color-positive: #10a85e;
+  --color-positive-soft: #d1fae5;
+  --color-warning: #ca8a04;
+  --color-warning-soft: #fef9c3;
+  --color-negative: #dc2626;
+  --color-negative-soft: #fee2e2;
+  --color-negative-tint: #fff5f5;
+  --color-info: #2563eb;
+  --color-info-soft: #dbeafe;
+}
+
+@theme inline {
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-surface-elevated: var(--color-surface-elevated);
+  --color-line: var(--color-line);
+  --color-line-strong: var(--color-line-strong);
+  --color-ink: var(--color-ink);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-ink-subtle: var(--color-ink-subtle);
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-accent-softer: var(--color-accent-softer);
+  --color-accent-ink: var(--color-accent-ink);
+  --color-glow: var(--color-glow);
+  --color-positive: var(--color-positive);
+  --color-positive-soft: var(--color-positive-soft);
+  --color-warning: var(--color-warning);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-negative: var(--color-negative);
+  --color-negative-soft: var(--color-negative-soft);
+  --color-negative-tint: var(--color-negative-tint);
+  --color-info: var(--color-info);
+  --color-info-soft: var(--color-info-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* AI gradient — purple → pink, used sparingly for AI markers */
+.ai-gradient {
+  background: linear-gradient(135deg, #7856ff 0%, #b76dff 100%);
+}
+
+.ai-gradient-text {
+  background: linear-gradient(135deg, #7856ff 0%, #b76dff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Subtle AI glow — for the briefing pulse and active states */
+.ai-glow {
+  box-shadow: 0 0 0 4px rgba(120, 86, 255, 0.08), 0 0 12px rgba(120, 86, 255, 0.25);
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+}
+
+.pulse-dot {
+  animation: pulse-soft 2.4s ease-in-out infinite;
+}
+
+/* Subtle entrance shimmer for AI-generated content */
+@keyframes shimmer-in {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.shimmer-in {
+  animation: shimmer-in 0.5s ease-out;
+}
