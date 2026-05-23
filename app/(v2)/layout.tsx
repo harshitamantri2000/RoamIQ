@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -13,6 +13,7 @@ import {
   Search,
   Mic,
   Bell,
+  X,
 } from "lucide-react";
 
 const NAV = [
@@ -160,15 +161,152 @@ function TopBar() {
 }
 
 function MicFab() {
+  const [open, setOpen] = useState(false);
+
   return (
-    <button
-      type="button"
-      aria-label="Voice ask"
-      title="Hold to ask by voice"
-      className="group fixed bottom-6 right-6 z-20 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(120,86,255,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_36px_rgba(120,86,255,0.45)]"
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Ask by voice"
+        title="Click to ask by voice"
+        className="group fixed bottom-6 right-6 z-20 grid h-14 w-14 place-items-center rounded-full ai-gradient text-white shadow-[0_10px_28px_rgba(120,86,255,0.35)] transition-all hover:scale-105 hover:shadow-[0_12px_36px_rgba(120,86,255,0.45)]"
+      >
+        <Mic className="h-5 w-5" strokeWidth={2.5} />
+        <span className="pulse-dot absolute -top-1 -right-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
+      </button>
+      {open && <VoiceModal onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+const VOICE_QUERY = "How is Ahmedabad Satellite doing right now?";
+
+function VoiceModal({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const [phase, setPhase] = useState<"listening" | "transcribing" | "sending">(
+    "listening"
+  );
+  const [transcript, setTranscript] = useState("");
+  const targetRef = useRef(VOICE_QUERY);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setPhase("transcribing"), 1400);
+    return () => clearTimeout(t1);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "transcribing") return;
+    const target = targetRef.current;
+    let i = 0;
+    const id = setInterval(() => {
+      i += 1;
+      setTranscript(target.slice(0, i));
+      if (i >= target.length) {
+        clearInterval(id);
+        setTimeout(() => setPhase("sending"), 600);
+      }
+    }, 35);
+    return () => clearInterval(id);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "sending") return;
+    const t = setTimeout(() => {
+      router.push(`/chat?q=${encodeURIComponent(targetRef.current)}`);
+      onClose();
+    }, 700);
+    return () => clearTimeout(t);
+  }, [phase, router, onClose]);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-ink/50 backdrop-blur-sm shimmer-in"
+      onClick={onClose}
     >
-      <Mic className="h-5 w-5" strokeWidth={2.5} />
-      <span className="pulse-dot absolute -top-1 -right-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
-    </button>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-[440px] max-w-[92vw] rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_64px_rgba(20,22,28,0.25)]"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+        >
+          <X className="h-3.5 w-3.5" strokeWidth={2.25} />
+        </button>
+
+        <div className="flex items-center gap-2">
+          <span className="ai-gradient grid h-7 w-7 place-items-center rounded-md">
+            <Mic className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+          </span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
+            {phase === "listening"
+              ? "Listening…"
+              : phase === "transcribing"
+              ? "Got it — transcribing"
+              : "Sending to RoamIQ"}
+          </span>
+        </div>
+
+        <div className="mt-5 flex h-16 items-center justify-center gap-1.5">
+          <Waveform active={phase === "listening" || phase === "transcribing"} />
+        </div>
+
+        <div className="mt-4 min-h-[64px] rounded-xl border border-line bg-surface-muted/40 px-4 py-3 text-[14.5px] leading-snug text-ink">
+          {transcript ? (
+            <>
+              <span>{transcript}</span>
+              {phase === "transcribing" && (
+                <span className="ml-0.5 inline-block h-4 w-0.5 align-middle bg-accent animate-pulse" />
+              )}
+            </>
+          ) : (
+            <span className="text-ink-subtle italic">Say something…</span>
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between text-[11.5px] text-ink-subtle">
+          <span>
+            Tip — try &ldquo;why is refunds rising&rdquo; or &ldquo;deep dive on
+            Mumbai Bandra&rdquo;
+          </span>
+          <span>Press Esc to cancel</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Waveform({ active }: { active: boolean }) {
+  const bars = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  return (
+    <div className="flex h-full items-center gap-1">
+      {bars.map((i) => (
+        <span
+          key={i}
+          className={`block w-1 rounded-full bg-accent transition-all ${
+            active ? "animate-[wave_1.2s_ease-in-out_infinite]" : "h-2 opacity-40"
+          }`}
+          style={
+            active
+              ? {
+                  animationDelay: `${i * 90}ms`,
+                  height: `${20 + (i % 5) * 8}%`,
+                }
+              : undefined
+          }
+        />
+      ))}
+    </div>
   );
 }
