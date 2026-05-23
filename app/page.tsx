@@ -20,8 +20,6 @@ import {
   Lightbulb,
   ExternalLink,
   MessageCircle,
-  IndianRupee,
-  Activity,
   Phone,
   Plus,
   Eye,
@@ -345,7 +343,7 @@ Two things this week:
 RoamIQ will check Tuesday whether SLA dropped below 35 min.
 
 Thanks,
-Rajiv`,
+Harshita`,
       checkpoint:
         "RoamIQ will check Tuesday whether SLA dropped below 35 min",
       attachmentSummary: "5 chain steps · 17 reviews · POS, Swiggy, Roster",
@@ -463,7 +461,7 @@ This week:
 RoamIQ will track refund rate daily and alert at 5%.
 
 Thanks,
-Rajiv`,
+Harshita`,
       checkpoint: "RoamIQ will alert if refund rate hits 5%",
       attachmentSummary: "5 chain steps · 11 refund tickets · Swiggy, Reviews",
     },
@@ -576,7 +574,7 @@ This week:
 3. Send Zomato a feature pitch with this data.
 
 Thanks,
-Rajiv`,
+Harshita`,
       checkpoint:
         "RoamIQ will track promo adoption and inventory daily",
       attachmentSummary: "5 chain steps · 2,894 orders · POS, Swiggy",
@@ -632,20 +630,19 @@ export default function Home() {
           <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-24">
             <section className="mb-8">
               <h1 className="text-[34px] font-semibold tracking-[-0.02em] leading-[1.05] text-ink">
-                Good morning, Rajiv
+                Good morning, Harshita
               </h1>
               <p className="mt-2.5 text-[13px] text-ink-muted tabular">
-                Monday, 21 May · 12 outlets across Gujarat &amp; Maharashtra
+                Monday, 21 May · 12 outlets across Gujarat &amp; Maharashtra · synced 8:42 am
               </p>
-              <div className="mt-5 flex items-center gap-2">
+              <div className="mt-5 flex items-center gap-2 flex-wrap">
                 <Sparkles
-                  className="h-3.5 w-3.5 text-accent"
+                  className="h-3.5 w-3.5 text-accent shrink-0"
                   strokeWidth={2.25}
                 />
                 <p className="text-[13px] text-ink">
-                  RoamIQ flagged{" "}
-                  <span className="font-semibold">3 things</span> this morning
-                  across your 12 outlets.
+                  <span className="font-semibold">3 things to look at</span>{" "}
+                  this morning · 9 outlets running healthy
                 </p>
               </div>
             </section>
@@ -657,11 +654,7 @@ export default function Home() {
               />
               <div className="grid grid-cols-2 gap-3">
                 {secondaryAnomalies.map((a) => (
-                  <AnomalyCard
-                    key={a.query}
-                    {...a}
-                    onInvestigate={() => openCopilot(a.query)}
-                  />
+                  <AnomalyCard key={a.query} {...a} />
                 ))}
               </div>
             </section>
@@ -704,9 +697,24 @@ function SiteHeader() {
             <span>EN</span>
             <ChevronRight className="h-3 w-3 rotate-90" strokeWidth={2.25} />
           </button>
-          <span className="text-[13px] font-medium text-ink">Rajiv Mehta</span>
+          <a
+            href="/today"
+            className="flex items-center gap-1.5 rounded-full ai-gradient px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-[0_2px_8px_rgba(120,86,255,0.25)] transition-all hover:scale-[1.03]"
+            aria-label="Try the new design"
+          >
+            <Sparkles className="h-3 w-3" strokeWidth={2.5} />
+            <span>Try the new design</span>
+          </a>
+          <a
+            href="/onboarding"
+            className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition-colors hover:border-accent/30 hover:text-ink"
+            aria-label="Restart onboarding"
+          >
+            <span>Restart setup</span>
+          </a>
+          <span className="text-[13px] font-medium text-ink">Harshita Shah</span>
           <div className="grid h-8 w-8 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-ink">
-            RM
+            HS
           </div>
         </div>
       </div>
@@ -821,14 +829,12 @@ function AnomalyCard({
   metric,
   reasons,
   onInvestigate,
-}: Anomaly & { onInvestigate: () => void }) {
+}: Anomaly & { onInvestigate?: () => void }) {
   const t = signalTokens[signal];
-  return (
-    <button
-      type="button"
-      onClick={onInvestigate}
-      className="group flex w-full flex-col text-left rounded-xl border border-line bg-surface p-4 transition-all hover:border-accent/30 hover:shadow-[0_2px_12px_rgba(120,86,255,0.06)]"
-    >
+  const interactive = !!onInvestigate;
+
+  const body = (
+    <>
       <div className="mb-2.5 flex items-start justify-between">
         <div
           className={`grid h-7 w-7 place-items-center rounded-md ${t.iconBg} ${t.iconText}`}
@@ -863,12 +869,35 @@ function AnomalyCard({
             </span>
           ))}
         </div>
-        <ArrowUpRight
-          className="h-3.5 w-3.5 shrink-0 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          strokeWidth={2.25}
-        />
+        {interactive && (
+          <ArrowUpRight
+            className="h-3.5 w-3.5 shrink-0 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            strokeWidth={2.25}
+          />
+        )}
       </div>
-    </button>
+    </>
+  );
+
+  if (interactive) {
+    return (
+      <button
+        type="button"
+        onClick={onInvestigate}
+        className="group flex w-full flex-col text-left rounded-xl border border-line bg-surface p-4 transition-all hover:border-accent/30 hover:shadow-[0_2px_12px_rgba(120,86,255,0.06)]"
+      >
+        {body}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      aria-disabled="true"
+      className="flex w-full flex-col text-left rounded-xl border border-line bg-surface p-4"
+    >
+      {body}
+    </div>
   );
 }
 
