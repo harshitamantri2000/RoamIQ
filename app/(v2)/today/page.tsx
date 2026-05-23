@@ -66,37 +66,37 @@ export default function TodayPage() {
           100,
       }))
       .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-      .slice(0, 4);
+      .slice(0, 6);
   }, []);
 
   const askChat = (q: string) =>
     router.push(`/chat?q=${encodeURIComponent(q)}`);
 
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-8 py-10">
+    <div className="mx-auto w-full max-w-[1080px] px-10 py-14">
       <GreetingRow onAsk={askChat} />
 
-      <section className="mt-7">
+      <section className="mt-10">
         <HeroCritical onAsk={askChat} />
       </section>
 
-      <section className="mt-6">
+      <section className="mt-10">
         <NumbersStrip vsLastWeek={vsLastWeek} vsYesterday={vsYesterday} />
       </section>
 
-      <section className="mt-6">
+      <section className="mt-10">
         <OtherSignalsRow onAsk={askChat} />
       </section>
 
-      <section className="mt-6">
+      <section className="mt-10">
         <SuggestionChips onAsk={askChat} />
       </section>
 
-      <section className="mt-6">
+      <section className="mt-10">
         <TopMovers items={topMovers} onAsk={askChat} />
       </section>
 
-      <section className="mt-6">
+      <section className="mt-10">
         <TwoPriorities onAsk={askChat} />
       </section>
 
@@ -113,16 +113,22 @@ function GreetingRow({ onAsk }: { onAsk: (q: string) => void }) {
   const healthy = outletsByStatus("healthy").length;
 
   return (
-    <div className="flex items-start justify-between gap-6 flex-wrap">
-      <div>
-        <h1 className="text-[30px] font-semibold tracking-[-0.02em] leading-[1.05] text-ink">
+    <div className="flex items-start justify-between gap-8 flex-wrap">
+      <div className="max-w-xl">
+        <h1 className="text-[40px] font-semibold tracking-[-0.025em] leading-[1.02] text-ink">
           Good morning, Harshita
         </h1>
-        <p className="mt-2 text-[12.5px] text-ink-muted tabular">
-          Monday, 21 May · 12 outlets across Gujarat &amp; Maharashtra · synced
-          8:42 am
+        <p className="mt-3 text-[16px] leading-snug text-ink-muted">
+          How are your outlets doing today?
         </p>
-        <div className="mt-2.5 flex items-center gap-2 flex-wrap text-[12px] text-ink-muted">
+        <div className="mt-4 flex items-center gap-2.5 flex-wrap text-[12px] text-ink-muted tabular">
+          <span>Monday, 21 May</span>
+          <span className="text-ink-subtle">·</span>
+          <span>12 outlets · Gujarat &amp; Maharashtra</span>
+          <span className="text-ink-subtle">·</span>
+          <span>synced 8:42 am</span>
+        </div>
+        <div className="mt-3 flex items-center gap-3 flex-wrap text-[12px] text-ink-muted">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-negative" />
             <span>
@@ -207,7 +213,7 @@ function BriefPlayer({ onAsk }: { onAsk: (q: string) => void }) {
         onClick={() => setState("playing")}
         className="group relative flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 text-[12.5px] font-medium text-ink transition-all hover:border-accent/30 hover:bg-accent-softer hover:text-accent-ink"
       >
-        <span className="ai-gradient grid h-8 w-8 place-items-center rounded-md text-white shadow-[0_4px_14px_rgba(96,165,250,0.3)]">
+        <span className="ai-gradient grid h-8 w-8 place-items-center rounded-md text-white shadow-[0_4px_14px_rgba(59,130,246,0.3)]">
           <Play className="h-3.5 w-3.5 translate-x-[1px]" strokeWidth={2.5} />
         </span>
         <div className="text-left">
@@ -375,16 +381,18 @@ function HeroCritical({ onAsk }: { onAsk: (q: string) => void }) {
   const sourcesShort = "POS · Swiggy · Roster";
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-negative/25 bg-surface card-shadow">
-      <div className="relative p-6">
+    <div className="relative overflow-hidden rounded-[20px] border border-line bg-surface card-shadow-lg">
+      <span className="absolute left-8 top-0 h-1 w-14 rounded-b-full bg-accent" />
+
+      <div className="relative p-9">
         <div className="flex items-center gap-2">
           <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-negative" />
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-negative">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-negative">
             Needs you first
           </span>
         </div>
 
-        <div className="mt-3 flex items-start justify-between gap-6 flex-wrap">
+        <div className="mt-5 flex items-start justify-between gap-8 flex-wrap">
           <button
             type="button"
             onClick={() =>
@@ -394,28 +402,30 @@ function HeroCritical({ onAsk }: { onAsk: (q: string) => void }) {
             }
             className="group min-w-0 flex-1 text-left"
           >
-            <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-ink leading-tight">
-              {outlet.name} — weekend collapse
+            <h2 className="text-[28px] font-semibold tracking-[-0.015em] text-ink leading-[1.15]">
+              {outlet.name}
               <ArrowUpRight
-                className="inline-block ml-1.5 h-4 w-4 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                className="inline-block ml-1.5 h-5 w-5 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 strokeWidth={2.5}
               />
             </h2>
-            <p className="mt-2 text-[14.5px] leading-[1.55] text-ink">
-              Saturday dinner broke down at {outlet.name}. Two kitchen staff
-              didn&rsquo;t show, delivery hit{" "}
-              <span className="font-semibold">56 min</span>, and refunds spiked
-              to <span className="font-semibold">11%</span>.
+            <p className="mt-2 text-[14px] font-medium text-ink-muted leading-snug">
+              Worst weekend in 6 weeks
+            </p>
+            <p className="mt-4 text-[15px] leading-[1.6] text-ink">
+              Saturday dinner broke down. Two kitchen staff didn&rsquo;t show,
+              delivery hit <span className="font-semibold">56 min</span>, and
+              refunds spiked to <span className="font-semibold">11%</span>.
             </p>
           </button>
           <div className="flex flex-col items-end shrink-0">
-            <div className="tabular text-[32px] font-semibold leading-none text-negative">
+            <div className="tabular text-[56px] font-semibold leading-[0.95] tracking-[-0.02em] text-negative">
               −18%
             </div>
-            <div className="mt-1.5 text-[11.5px] text-ink-muted">
+            <div className="mt-2 text-[12px] text-ink-muted">
               weekend revenue
             </div>
-            <div className="mt-0.5 text-[11px] text-ink-subtle">
+            <div className="mt-0.5 text-[11.5px] text-ink-subtle tabular">
               ₹1.8L est. loss
             </div>
           </div>
@@ -450,18 +460,18 @@ function HeroCritical({ onAsk }: { onAsk: (q: string) => void }) {
           />
         </div>
 
-        <div className="mt-5 flex items-center gap-3 flex-wrap">
+        <div className="mt-6 flex items-center gap-3 flex-wrap">
           <button
             type="button"
             onClick={() =>
               onAsk("Brief Priya about Ahmedabad Satellite this weekend")
             }
-            className="group flex items-center gap-2 rounded-xl ai-gradient px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-[0_4px_16px_rgba(96,165,250,0.3)] transition-all hover:scale-[1.02]"
+            className="group flex items-center gap-2 rounded-xl bg-accent px-5 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(59,130,246,0.3)] transition-all hover:bg-accent-hover hover:scale-[1.02]"
           >
-            <Phone className="h-3.5 w-3.5" strokeWidth={2.5} />
-            <span>Do this now — Brief Priya</span>
+            <Phone className="h-4 w-4" strokeWidth={2.5} />
+            <span>Brief Priya now</span>
             <ArrowRight
-              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
               strokeWidth={2.5}
             />
           </button>
@@ -471,9 +481,9 @@ function HeroCritical({ onAsk }: { onAsk: (q: string) => void }) {
             onClick={() =>
               onAsk("Why did Ahmedabad Satellite drop 18% this weekend?")
             }
-            className="group flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13px] font-medium text-ink transition-all hover:border-accent/30"
+            className="group flex items-center gap-1.5 rounded-xl border border-line bg-surface px-4 py-3 text-[13.5px] font-medium text-ink transition-all hover:border-accent/30 hover:text-accent-ink"
           >
-            <span>See full investigation</span>
+            <span>See investigation</span>
             <ArrowUpRight
               className="h-3.5 w-3.5 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               strokeWidth={2.5}
@@ -672,6 +682,11 @@ function TrustLine({
 
 // ─── Numbers strip ───────────────────────────────────────
 
+// 14-day chain-wide sales trend (₹L) — mock data
+const SPARKLINE_DAYS = [
+  4.6, 4.8, 4.5, 4.9, 5.1, 5.4, 5.2, 4.8, 4.9, 5.0, 5.3, 5.1, 4.9, 5.16,
+];
+
 function NumbersStrip({
   vsLastWeek,
   vsYesterday,
@@ -680,19 +695,26 @@ function NumbersStrip({
   vsYesterday: { value: number; label: string };
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface px-5 py-4">
-      <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-5 items-end">
+    <div className="rounded-[20px] border border-line bg-surface card-shadow px-7 py-6">
+      <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-6 items-end">
         <div>
           <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Today so far
           </div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="tabular text-[28px] font-semibold leading-none tracking-[-0.01em] text-ink">
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="tabular text-[36px] font-semibold leading-none tracking-[-0.02em] text-ink">
               {formatRupees(totalToday)}
             </span>
             <span className="tabular text-[12px] text-ink-muted">
               across 12 outlets
             </span>
+          </div>
+          <div className="mt-4">
+            <Sparkline values={SPARKLINE_DAYS} />
+            <div className="mt-1 flex items-center justify-between text-[10px] text-ink-subtle tabular">
+              <span>14 days ago</span>
+              <span>Today</span>
+            </div>
           </div>
         </div>
 
@@ -708,6 +730,56 @@ function NumbersStrip({
         />
       </div>
     </div>
+  );
+}
+
+function Sparkline({ values }: { values: number[] }) {
+  const w = 240;
+  const h = 48;
+  const pad = 4;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const dx = (w - pad * 2) / (values.length - 1);
+  const y = (v: number) => h - pad - ((v - min) / range) * (h - pad * 2);
+  const points = values.map((v, i) => `${pad + i * dx},${y(v)}`).join(" ");
+  const lastX = pad + (values.length - 1) * dx;
+  const lastY = y(values[values.length - 1]);
+  const areaPoints =
+    `${pad},${h - pad} ` +
+    points +
+    ` ${pad + (values.length - 1) * dx},${h - pad}`;
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      width="100%"
+      height={h}
+      preserveAspectRatio="none"
+      className="block"
+    >
+      <polyline
+        points={areaPoints}
+        fill="rgb(59,130,246)"
+        fillOpacity="0.08"
+        stroke="none"
+      />
+      <polyline
+        points={points}
+        fill="none"
+        stroke="rgb(59,130,246)"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx={lastX}
+        cy={lastY}
+        r="3"
+        fill="rgb(59,130,246)"
+        stroke="white"
+        strokeWidth="1.5"
+      />
+    </svg>
   );
 }
 
@@ -828,7 +900,7 @@ function SecondarySignalCard({
     <button
       type="button"
       onClick={onClick}
-      className={`group flex w-full items-start gap-3 rounded-xl border ${tokens.border} bg-surface px-4 py-3 text-left transition-all ${tokens.ring}`}
+      className={`group flex w-full items-start gap-3 rounded-2xl border ${tokens.border} bg-surface card-shadow px-4 py-3.5 text-left transition-all ${tokens.ring}`}
     >
       <span
         className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${tokens.tagBg} ${tokens.tagText}`}
@@ -932,7 +1004,7 @@ function TopMovers({
           />
         </Link>
       </div>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-6 gap-2.5">
         {items.map(({ outlet, delta }) => (
           <TopMoverCard
             key={outlet.id}
@@ -975,7 +1047,7 @@ function TopMoverCard({
     <button
       type="button"
       onClick={onClick}
-      className={`group flex w-full flex-col items-start rounded-xl border ${tokens.border} ${tokens.bg} px-3 py-2.5 text-left transition-all hover:border-accent/30`}
+      className={`group flex w-full flex-col items-start rounded-2xl border ${tokens.border} ${tokens.bg} card-shadow px-3.5 py-3 text-left transition-all hover:border-accent/30`}
     >
       <div className="flex w-full items-center justify-between">
         <span
@@ -1061,7 +1133,7 @@ function TwoPriorities({ onAsk }: { onAsk: (q: string) => void }) {
   };
 
   return (
-    <div className="rounded-2xl border border-accent/20 bg-accent-softer/40 p-5">
+    <div className="rounded-[20px] border border-accent/20 bg-accent-softer/40 card-shadow p-7">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-1.5">
           <Lightbulb className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
@@ -1124,12 +1196,12 @@ function PriorityCard({
   const { Icon } = priority;
   return (
     <div
-      className={`flex items-start gap-3 rounded-xl border bg-surface px-4 py-3 transition-all ${
+      className={`flex items-start gap-3.5 rounded-2xl border bg-surface card-shadow px-5 py-4 transition-all ${
         done ? "border-positive/30 opacity-80" : "border-line"
       }`}
     >
       <span
-        className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${priority.iconBg} ${priority.iconText}`}
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${priority.iconBg} ${priority.iconText}`}
       >
         <Icon className="h-4 w-4" strokeWidth={2.25} />
       </span>
@@ -1165,7 +1237,7 @@ function PriorityCard({
         <button
           type="button"
           onClick={onAction}
-          className="group shrink-0 flex items-center gap-1.5 rounded-lg ai-gradient px-3 py-2 text-[12.5px] font-semibold text-white shadow-[0_2px_10px_rgba(96,165,250,0.25)] transition-all hover:scale-[1.02]"
+          className="group shrink-0 flex items-center gap-1.5 rounded-lg ai-gradient px-3 py-2 text-[12.5px] font-semibold text-white shadow-[0_2px_10px_rgba(59,130,246,0.25)] transition-all hover:scale-[1.02]"
         >
           <span>{priority.ctaLabel}</span>
           <ArrowRight

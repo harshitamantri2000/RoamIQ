@@ -658,11 +658,11 @@ function ImpactChain({
                 isLast ? outcomeClasses.container : "border-line bg-surface"
               } ${
                 hasDrilldown
-                  ? "cursor-pointer hover:border-accent/30 hover:shadow-[0_2px_8px_rgba(96,165,250,0.04)]"
+                  ? "cursor-pointer hover:border-accent/30 hover:shadow-[0_2px_8px_rgba(59,130,246,0.04)]"
                   : "cursor-default"
               } ${
                 isExpanded
-                  ? "border-accent/40 shadow-[0_2px_8px_rgba(96,165,250,0.06)]"
+                  ? "border-accent/40 shadow-[0_2px_8px_rgba(59,130,246,0.06)]"
                   : ""
               }`}
             >
@@ -1115,7 +1115,7 @@ function BriefView({
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
           />
         </div>
 
@@ -1125,7 +1125,7 @@ function BriefView({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={11}
-            className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]"
+            className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
           />
         </div>
 
@@ -1174,7 +1174,7 @@ function BriefView({
           <button
             type="button"
             onClick={onSend}
-            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(96,165,250,0.25)] transition-all hover:scale-[1.02]"
+            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all hover:scale-[1.02]"
           >
             <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
             Send brief
@@ -1261,7 +1261,7 @@ function ChatComposer({
   return (
     <div className="shrink-0 border-t border-line bg-canvas/95 backdrop-blur">
       <div className="mx-auto w-full max-w-[820px] px-8 py-4">
-        <div className="group flex items-center gap-3 rounded-xl border border-line bg-surface pl-4 pr-2 py-2.5 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(96,165,250,0.08)]">
+        <div className="group flex items-center gap-3 rounded-xl border border-line bg-surface pl-4 pr-2 py-2.5 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]">
           <Sparkles
             className="h-4 w-4 shrink-0 text-accent"
             strokeWidth={2.25}

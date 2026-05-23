@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Soft Horizon Blue — calm, modern, restaurant-friendly */
+  /* Premium Horizon Blue — deeper, more trustworthy */
   --color-canvas: #F8FAFC;
   --color-surface: #FFFFFF;
   --color-surface-muted: #F1F5F9;
@@ -11,20 +11,20 @@
   --color-line: #E2E8F0;
   --color-line-strong: #CBD5E1;
 
-  /* Ink */
-  --color-ink: #1E2937;
-  --color-ink-muted: #64748B;
+  /* Ink — richer contrast */
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
   --color-ink-subtle: #94A3B8;
 
-  /* Primary accent — soft horizon blue */
-  --color-accent: #60A5FA;
-  --color-accent-hover: #3B82F6;
-  --color-accent-soft: #BAE6FD;
+  /* Primary accent — premium horizon blue */
+  --color-accent: #3B82F6;
+  --color-accent-hover: #2563EB;
+  --color-accent-soft: #DBEAFE;
   --color-accent-softer: #EFF6FF;
-  --color-accent-ink: #1D4ED8;
+  --color-accent-ink: #1E40AF;
 
   /* Secondary highlight (kept as accent alias — no purple/pink) */
-  --color-glow: #60A5FA;
+  --color-glow: #3B82F6;
 
   /* Semantic colors — safely distinct from blue accent */
   --color-positive: #10B981;
@@ -93,15 +93,21 @@ body {
   -webkit-text-fill-color: unset;
 }
 
-/* Soft elevated card shadow — the only shadow style we use */
+/* Soft elevated card shadow — softer, more premium */
 .card-shadow {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04),
               0 1px 2px rgba(15, 23, 42, 0.02);
 }
 
-/* Subtle ring for active/focused states (replaces ai-glow) */
+/* Deeper elevated card shadow for hero / featured cards */
+.card-shadow-lg {
+  box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.06),
+              0 2px 8px -2px rgba(15, 23, 42, 0.03);
+}
+
+/* Subtle ring for active/focused states */
 .ai-glow {
-  box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.12);
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
 }
 
 @keyframes pulse-soft {
