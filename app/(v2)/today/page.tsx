@@ -111,6 +111,7 @@ function GreetingRow({ onAsk }: { onAsk: (q: string) => void }) {
   const critical = outletsByStatus("critical").length;
   const watch = outletsByStatus("watch").length;
   const healthy = outletsByStatus("healthy").length;
+  const total = critical + watch + healthy;
 
   return (
     <div className="flex items-start justify-between gap-8 flex-wrap">
@@ -118,17 +119,11 @@ function GreetingRow({ onAsk }: { onAsk: (q: string) => void }) {
         <h1 className="text-[40px] font-semibold tracking-[-0.025em] leading-[1.02] text-ink">
           Good morning, Harshita
         </h1>
-        <p className="mt-3 text-[16px] leading-snug text-ink-muted">
-          How are your outlets doing today?
-        </p>
-        <div className="mt-4 flex items-center gap-2.5 flex-wrap text-[12px] text-ink-muted tabular">
-          <span>Monday, 21 May</span>
+        <div className="mt-5 flex items-center gap-2.5 flex-wrap text-[13px] text-ink-muted">
+          <span>
+            <span className="font-semibold text-ink">{total} outlets</span> in Gujarat &amp; Maharashtra
+          </span>
           <span className="text-ink-subtle">·</span>
-          <span>12 outlets · Gujarat &amp; Maharashtra</span>
-          <span className="text-ink-subtle">·</span>
-          <span>synced 8:42 am</span>
-        </div>
-        <div className="mt-3 flex items-center gap-3 flex-wrap text-[12px] text-ink-muted">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-negative" />
             <span>

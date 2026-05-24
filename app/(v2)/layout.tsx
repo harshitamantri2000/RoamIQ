@@ -10,9 +10,7 @@ import {
   Store,
   Inbox,
   MoreHorizontal,
-  Search,
   Mic,
-  Bell,
   X,
 } from "lucide-react";
 
@@ -111,49 +109,11 @@ function Sidebar({ pathname }: { pathname: string }) {
 }
 
 function TopBar() {
-  const router = useRouter();
-  const [query, setQuery] = useState("");
-
-  const submit = () => {
-    const q = query.trim();
-    if (!q) return;
-    router.push(`/chat?q=${encodeURIComponent(q)}`);
-    setQuery("");
-  };
-
   return (
-    <header className="shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md">
-      <div className="flex h-14 items-center gap-3 px-6">
-        <div className="flex flex-1 max-w-[640px] items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]">
-          <Search className="h-4 w-4 shrink-0 text-ink-subtle" strokeWidth={2.25} />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder="Ask anything about your outlets…"
-            className="flex-1 bg-transparent text-[13.5px] text-ink placeholder:text-ink-subtle focus:outline-none"
-          />
-          <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-line bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-ink-subtle">
-            ↵ to chat
-          </kbd>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            className="grid h-9 w-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" strokeWidth={2.25} />
-          </button>
-          <div className="text-[12.5px] text-ink-muted">
-            Monday, 21 May · synced 8:42 am
-          </div>
+    <header className="shrink-0 border-b border-line bg-surface">
+      <div className="flex h-14 items-center justify-end px-8">
+        <div className="text-[12.5px] text-ink-muted tabular">
+          Monday, 21 May · synced 8:42 am
         </div>
       </div>
     </header>
