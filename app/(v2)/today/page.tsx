@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import {
   TrendingUp,
   TrendingDown,
@@ -15,6 +14,8 @@ import {
   ThumbsUp,
   ThumbsDown,
   Sparkles,
+  ShieldCheck,
+  ChevronDown,
 } from "lucide-react";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -27,9 +28,10 @@ import {
   type Outlet,
 } from "@/app/_data/outlets";
 import { INVESTIGATIONS, type Confidence } from "@/app/_data/investigations";
+import { useChatPanel } from "../_components/chat-panel-context";
 
 export default function TodayPage() {
-  const router = useRouter();
+  const { openChat } = useChatPanel();
 
   const vsLastWeek = useMemo(() => {
     const delta =
@@ -69,8 +71,7 @@ export default function TodayPage() {
       .slice(0, 6);
   }, []);
 
-  const askChat = (q: string) =>
-    router.push(`/chat-day15?q=${encodeURIComponent(q)}`);
+  const askChat = (q: string) => openChat(q);
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-10 py-8">
@@ -119,10 +120,10 @@ function GreetingRow() {
   return (
     <div className="flex items-start justify-between gap-8 flex-wrap">
       <div className="max-w-xl">
-        <h1 className="text-[40px] font-semibold tracking-[-0.025em] leading-[1.02] text-ink">
+        <h1 className="text-[36px] font-semibold tracking-[-0.025em] leading-[1.02] text-ink">
           Good morning, Harshita
         </h1>
-        <div className="mt-5 flex items-center gap-2.5 flex-wrap text-[13px] text-ink-muted">
+        <div className="mt-5 flex items-center gap-2.5 flex-wrap text-[14px] text-ink-muted">
           <span>
             <span className="font-semibold text-ink">{total} outlets</span> in Gujarat &amp; Maharashtra
           </span>
@@ -209,16 +210,16 @@ function BriefPlayer() {
       <button
         type="button"
         onClick={() => setState("playing")}
-        className="group relative flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 text-[12.5px] font-medium text-ink transition-all hover:border-accent/30 hover:bg-accent-softer hover:text-accent-ink"
+        className="group relative flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 text-[12px] font-medium text-ink transition-all hover:border-accent/30 hover:bg-accent-softer hover:text-accent-ink"
       >
         <span className="ai-gradient grid h-8 w-8 place-items-center rounded-md text-white shadow-[0_4px_14px_rgba(59,130,246,0.3)]">
           <Play className="h-3.5 w-3.5 translate-x-[1px]" strokeWidth={2.5} />
         </span>
         <div className="text-left">
-          <div className="text-[13px] font-semibold leading-tight">
+          <div className="text-[14px] font-semibold leading-tight">
             Play morning brief
           </div>
-          <div className="text-[10.5px] text-ink-subtle leading-tight mt-0.5">
+          <div className="text-[11px] text-ink-subtle leading-tight mt-0.5">
             45-sec voice summary across all outlets
           </div>
         </div>
@@ -250,7 +251,7 @@ function BriefPlayer() {
               <span className="text-[11px] font-semibold text-accent-ink">
                 {state === "playing" ? "Reading aloud" : "Paused"}
               </span>
-              <span className="ml-auto tabular text-[10.5px] text-ink-subtle">
+              <span className="ml-auto tabular text-[11px] text-ink-subtle">
                 {Math.ceil((PLAYBACK_MS / 1000) * (1 - progress / 100))}s left
               </span>
             </div>
@@ -260,7 +261,7 @@ function BriefPlayer() {
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <div className="mt-2 text-[11.5px] italic text-ink-muted leading-snug min-h-[16px]">
+            <div className="mt-2 text-[12px] italic text-ink-muted leading-snug min-h-[16px]">
               &ldquo;{phrase}&rdquo;
             </div>
           </div>
@@ -284,10 +285,10 @@ function BriefPlayer() {
   // done
   return (
     <div className="w-[340px] rounded-xl border border-line bg-surface px-3.5 py-3 shimmer-in">
-      <div className="flex items-center justify-between gap-2 text-[10.5px] text-ink-subtle">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-ink-subtle">
         <div className="flex items-center gap-1.5">
           <Check className="h-3.5 w-3.5 text-ink-muted" strokeWidth={2.5} />
-          <span className="text-[11.5px] font-semibold text-ink">
+          <span className="text-[12px] font-semibold text-ink">
             Brief done.
           </span>
         </div>
@@ -402,7 +403,7 @@ function AIFeedbackRow({
           className="ml-1 flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
         >
           <ThumbsUp className="h-3 w-3" strokeWidth={2.5} />
-          <span>Yes</span>
+          <span>Useful</span>
         </button>
         <button
           type="button"
@@ -410,7 +411,7 @@ function AIFeedbackRow({
           className="flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
         >
           <ThumbsDown className="h-3 w-3" strokeWidth={2.5} />
-          <span>Not really</span>
+          <span>Needs review</span>
         </button>
       </div>
     );
@@ -475,7 +476,7 @@ function AIFeedbackPanel({
       </div>
 
       <div className="mt-2.5 border-t border-line/60 pt-2.5">
-        <div className="text-[10.5px] text-ink-subtle mb-1.5">
+        <div className="text-[11px] text-ink-subtle mb-1.5">
           Or write your own — pick a chip above to start.
         </div>
         <div className="flex items-end gap-2">
@@ -496,7 +497,7 @@ function AIFeedbackPanel({
             type="button"
             onClick={saveNote}
             disabled={!note.trim()}
-            className="shrink-0 flex items-center gap-1 rounded-md bg-accent px-3 py-2 text-[11.5px] font-semibold text-white shadow-sm transition-all hover:bg-accent-hover disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed disabled:shadow-none"
+            className="shrink-0 flex items-center gap-1 rounded-md bg-accent px-3 py-2 text-[12px] font-semibold text-white shadow-sm transition-all hover:bg-accent-hover disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed disabled:shadow-none"
           >
             <span>Save</span>
             <Check className="h-3 w-3" strokeWidth={2.5} />
@@ -516,6 +517,7 @@ type SignalAction = {
   query: string;
   icon: typeof Mail;
   iconPosition?: "leading" | "trailing";
+  variant?: "primary" | "secondary";
 };
 
 type HeroSignalConfig = {
@@ -527,9 +529,14 @@ type HeroSignalConfig = {
   subtitle: string;
   titleQuery: string;
   summary: ReactNode;
+  impactNumbers: { value: string; label: string }[];
+  summaryLead: string;
+  summaryBullets: string[];
+  factors: string[];
   actions: SignalAction[];
   trust: {
     confidence: Confidence;
+    confidenceScore: number;
     sourcesShort: string;
     syncedAt: string;
     checks: string[];
@@ -538,6 +545,36 @@ type HeroSignalConfig = {
   };
   feedbackPrompt: string;
   feedbackSuggestions: string[];
+};
+
+const CONFIDENCE_TOKENS: Record<
+  Confidence,
+  { label: string; dot: string; text: string; score: string }
+> = {
+  high: {
+    label: "High confidence",
+    dot: "bg-positive",
+    text: "text-ink",
+    score: "text-positive",
+  },
+  medium: {
+    label: "Some uncertainty",
+    dot: "bg-warning",
+    text: "text-ink",
+    score: "text-warning",
+  },
+  low: {
+    label: "Limited data",
+    dot: "bg-ink-subtle",
+    text: "text-ink-muted",
+    score: "text-ink-muted",
+  },
+};
+
+const TONE_WASH: Record<SignalTone, string> = {
+  critical: "bg-negative/10",
+  watch: "bg-warning/10",
+  positive: "bg-positive/10",
 };
 
 const TONE_TOKENS: Record<
@@ -571,28 +608,41 @@ const CRITICAL_SIGNAL: HeroSignalConfig = {
       <span className="font-semibold">11%</span>.
     </>
   ),
+  impactNumbers: [
+    { value: "−18%", label: "weekend sales" },
+    { value: "₹1.8L", label: "estimated revenue loss" },
+  ],
+  summaryLead: "Saturday dinner service broke down:",
+  summaryBullets: [
+    "2 kitchen staff absent during 7–9 PM peak",
+    "Delivery SLA hit 56 min on Swiggy",
+    "Refunds climbed from 3% to 11%",
+  ],
+  factors: ["Staffing shortage", "Delivery delays", "Refund spike"],
   actions: [
     {
-      label: "Draft note for Priya",
-      query: "Brief Priya about Ahmedabad Satellite this weekend",
-      icon: Mail,
+      label: "Ask RoamIQ Copilot",
+      query: "Why did Ahmedabad Satellite drop 18% this weekend?",
+      icon: Sparkles,
+      variant: "primary",
     },
     {
-      label: "Further investigation",
-      query: "Why did Ahmedabad Satellite drop 18% this weekend?",
-      icon: ArrowUpRight,
-      iconPosition: "trailing",
+      label: "Draft brief for branch manager",
+      query: "Brief Priya about Ahmedabad Satellite this weekend",
+      icon: Mail,
+      variant: "secondary",
     },
   ],
   trust: {
     confidence: "high",
+    confidenceScore: 92,
     sourcesShort: "POS · Swiggy · Roster",
     syncedAt: "8:42 am",
     checks: INVESTIGATIONS.ahmedabad.confidenceChecks,
     sourcesNote: INVESTIGATIONS.ahmedabad.sourcesNote,
     explanation: `I compared this Saturday's revenue, SLA, refund rate and ratings at ${ahmedabadOutlet.name} against the trailing 4-week baseline. The Saturday-only drop (−27% vs the last 5 Saturdays) sits 3.4 standard deviations below baseline — well past my anomaly threshold. I then cross-referenced your roster (two no-shows during the 7–9 PM peak) and the 17 weekend reviews (9 cited late delivery, 6 cited cold food).`,
   },
-  feedbackPrompt: "Right call?",
+  feedbackPrompt: "Useful?",
   feedbackSuggestions: [
     "I'm already on this — Priya was briefed yesterday",
     "Not the most urgent thing this morning",
@@ -621,6 +671,18 @@ const WATCH_SIGNAL: HeroSignalConfig = {
       food — peak-hour kitchen lag stacking with longer Swiggy dispatch.
     </>
   ),
+  impactNumbers: [
+    { value: "+0.4%", label: "refund rate, 7 days" },
+    { value: "₹40K", label: "refund cost this week" },
+  ],
+  summaryLead:
+    "Peak-hour kitchen lag is stacking with longer Swiggy dispatch:",
+  summaryBullets: [
+    "Both outlets 30%+ over baseline on delivery time",
+    "Swiggy SLA stretched from 31 to 42 min over 6 weeks",
+    "6 of 11 refunds this week cite cold food",
+  ],
+  factors: ["Late deliveries", "Cold food", "Peak-hour staffing"],
   actions: [
     {
       label: "Draft note for both managers",
@@ -637,13 +699,14 @@ const WATCH_SIGNAL: HeroSignalConfig = {
   ],
   trust: {
     confidence: "medium",
+    confidenceScore: 76,
     sourcesShort: "Swiggy · Reviews · Roster",
     syncedAt: "8:35 am",
     checks: INVESTIGATIONS.refunds.confidenceChecks,
     sourcesNote: INVESTIGATIONS.refunds.sourcesNote,
     explanation: `I tracked refund rate at both outlets across the last 7 days against their 6-week baseline. Both are climbing in lockstep (Vadodara +0.5%, Pune +0.4%), driven by Swiggy delivery times stretching from 31 to 42 min over six weeks. I then read 11 refund tickets — 6 cite cold food, which the delivery delay explains. Roster data is partial for Vadodara, so confidence is medium not high.`,
   },
-  feedbackPrompt: "Worth tracking?",
+  feedbackPrompt: "Useful?",
   feedbackSuggestions: [
     "Already in flight — Mehul is on it",
     "Surface this only if it crosses 1%",
@@ -670,6 +733,17 @@ const POSITIVE_SIGNAL: HeroSignalConfig = {
       your menu average of 14% — strongest at Bodakdev and Surat Vesu.
     </>
   ),
+  impactNumbers: [
+    { value: "+22%", label: "week-on-week sales" },
+    { value: "+₹2.4L", label: "additional revenue" },
+  ],
+  summaryLead: "Two things lined up this week:",
+  summaryBullets: [
+    "Swiggy featured paneer wrap on Gujarat homepage Mon–Wed",
+    "38% repeat-order rate vs 14% menu average",
+    "Strongest lift at Bodakdev (+28%) and Surat Vesu (+26%)",
+  ],
+  factors: ["Featured on app", "Repeat customers", "High first-time trials"],
   actions: [
     {
       label: "Push promo to lagging outlets",
@@ -686,13 +760,14 @@ const POSITIVE_SIGNAL: HeroSignalConfig = {
   ],
   trust: {
     confidence: "high",
+    confidenceScore: 95,
     sourcesShort: "POS · Swiggy · Menu",
     syncedAt: "8:40 am",
     checks: INVESTIGATIONS.paneer.confidenceChecks,
     sourcesNote: INVESTIGATIONS.paneer.sourcesNote,
     explanation: `I analyzed 2,894 paneer wrap orders this week against the prior 4-week baseline. Sales up 22% w/w with a 37% first-time-buyer rate — almost certainly tied to the Swiggy Gujarat homepage feature my monitor caught from Monday. Repeat-order rate at 38% (2.7× menu average) suggests the lift is product-led, not just promo-driven, so it should hold past the feature window.`,
   },
-  feedbackPrompt: "More like this?",
+  feedbackPrompt: "Useful?",
   feedbackSuggestions: [
     "I want concerns first — only surface wins at end of day",
     "Already pushing this promo — don't repeat",
@@ -710,158 +785,192 @@ function HeroSignalCard({
   const [whyOpen, setWhyOpen] = useState(false);
   const feedback = useAIFeedback(`hero-signal:${config.tone}`);
   const tokens = TONE_TOKENS[config.tone];
+  const ct = CONFIDENCE_TOKENS[config.trust.confidence];
 
   return (
-    <div className="relative overflow-hidden rounded-[20px] border border-line bg-surface card-shadow-lg">
-      <span
-        className={`absolute left-7 top-0 h-1 w-12 rounded-b-full ${tokens.bar}`}
+    <div className="relative overflow-hidden rounded-2xl border border-line bg-surface card-shadow max-w-[720px]">
+      <div
+        className={`pointer-events-none absolute -top-20 -right-16 h-44 w-44 rounded-full ${TONE_WASH[config.tone]} blur-3xl`}
       />
 
-      <div className="relative p-7">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
+      <div className="relative">
+        {/* ── Section 1 · Impact + Severity + Title ─────────── */}
+        <div className="px-7 pt-6 pb-6">
+          {/* Big impact numbers — first thing the eye sees */}
+          <div className="flex items-end gap-8">
+            {config.impactNumbers.map((n, i) => (
+              <div key={n.label}>
+                <div
+                  className={`tabular text-[32px] font-semibold leading-none tracking-[-0.02em] ${
+                    i === 0 ? tokens.text : "text-ink"
+                  }`}
+                >
+                  {n.value}
+                </div>
+                <div className="mt-2 text-[11.5px] text-ink-muted leading-tight">
+                  {n.label}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Severity kicker — small context tag */}
+          <div className="mt-5 flex items-center gap-1.5">
             <span
-              className={`pulse-dot inline-block h-2 w-2 rounded-full ${tokens.dot}`}
+              className={`pulse-dot inline-block h-1.5 w-1.5 rounded-full ${tokens.dot}`}
             />
             <span
-              className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${tokens.text}`}
+              className={`text-[10.5px] font-semibold uppercase tracking-[0.16em] ${tokens.text}`}
             >
               {config.kicker}
             </span>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span
-              className={`tabular text-[28px] font-semibold leading-none tracking-[-0.02em] ${tokens.text}`}
-            >
-              {config.metric}
-            </span>
-            <span className="text-[11.5px] text-ink-muted">
-              {config.metricCaption}
-            </span>
-          </div>
+
+          {/* Title + subtitle */}
+          <button
+            type="button"
+            onClick={() => onAsk(config.titleQuery)}
+            className="group mt-2 block w-full text-left"
+          >
+            <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-ink leading-snug">
+              {config.title}
+              <ArrowUpRight
+                className="inline-block ml-1 h-4 w-4 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                strokeWidth={2.25}
+              />
+            </h2>
+            <p className="mt-1 text-[12.5px] text-ink-muted">
+              {config.subtitle}
+            </p>
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onAsk(config.titleQuery)}
-          className="group mt-2.5 block w-full text-left"
-        >
-          <h2 className="text-[22px] font-semibold tracking-[-0.015em] text-ink leading-[1.2]">
-            {config.title}
-            <ArrowUpRight
-              className="inline-block ml-1 h-4 w-4 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              strokeWidth={2.5}
-            />
-          </h2>
-          <p className="mt-1 text-[12.5px] font-medium text-ink-muted">
-            {config.subtitle}
-          </p>
-        </button>
-
-        <div className="mt-3 rounded-xl border border-accent/15 bg-accent-softer/50 px-4 py-3">
-          <div className="mb-1.5 flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3 text-accent" strokeWidth={2.5} />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
-              RoamIQ summary
-            </span>
+        {/* ── Section 2 · Cause ─────────────────────────────── */}
+        <div className="border-t border-line/70 px-7 py-5">
+          <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            What happened
           </div>
-          <p className="text-[14px] leading-[1.55] text-ink">
-            {config.summary}
+          <p className="mt-2 text-[13.5px] text-ink leading-relaxed">
+            {config.summaryLead}
           </p>
-        </div>
-
-        <div className="mt-5 flex items-center gap-2.5 flex-wrap">
-          {config.actions.map((action) => {
-            const Icon = action.icon;
-            const trailing = action.iconPosition === "trailing";
-            return (
-              <button
-                key={action.label}
-                type="button"
-                onClick={() => onAsk(action.query)}
-                className="group flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[13px] font-medium text-ink transition-all hover:border-accent/40 hover:text-accent-ink"
+          <ul className="mt-2 space-y-1.5">
+            {config.summaryBullets.map((b) => (
+              <li
+                key={b}
+                className="flex items-start gap-2.5 text-[13.5px] text-ink-muted leading-relaxed"
               >
-                {!trailing && (
-                  <Icon
-                    className="h-3.5 w-3.5 text-ink-subtle transition-colors group-hover:text-accent"
-                    strokeWidth={2.25}
-                  />
-                )}
-                <span>{action.label}</span>
-                {trailing && (
-                  <Icon
-                    className="h-3.5 w-3.5 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    strokeWidth={2.25}
-                  />
-                )}
-              </button>
-            );
-          })}
+                <span className="mt-2 inline-block h-1 w-1 shrink-0 rounded-full bg-ink-subtle" />
+                <span>{b}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-4 flex items-center gap-1.5 flex-wrap">
+            {config.factors.map((f) => (
+              <span
+                key={f}
+                className="rounded-md border border-line bg-surface-muted/50 px-2 py-0.5 text-[11px] font-medium text-ink-muted"
+              >
+                {f}
+              </span>
+            ))}
+          </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 flex-wrap text-[10.5px] text-ink-subtle">
-          <div className="flex items-center gap-1.5">
-            <span className="font-medium">
-              {config.trust.confidence === "high"
-                ? "High confidence"
-                : config.trust.confidence === "medium"
-                ? "Some uncertainty"
-                : "Limited data"}
+        {/* ── Section 3 · Confidence + Actions + Feedback ────── */}
+        <div className="border-t border-line/70 px-7 py-5">
+          <div className="flex items-center gap-2 text-[12.5px]">
+            <span
+              className={`inline-block h-1.5 w-1.5 rounded-full ${ct.dot}`}
+            />
+            <span className="text-ink-muted">Confidence</span>
+            <span className={`tabular font-semibold ${ct.score}`}>
+              {config.trust.confidenceScore}%
             </span>
-            <span>·</span>
-            <span>synced {config.trust.syncedAt}</span>
+            <span className="text-ink-subtle">·</span>
+            <span className="text-ink-subtle">{config.trust.sourcesShort}</span>
             <button
               type="button"
               onClick={() => setWhyOpen((s) => !s)}
-              className="ml-1 underline-offset-2 transition-colors hover:text-accent hover:underline"
+              className="ml-1 flex items-center gap-0.5 text-[11.5px] font-medium text-accent transition-colors hover:text-accent-hover"
+              aria-expanded={whyOpen}
             >
-              {whyOpen ? "Hide" : "Why?"}
+              <span>{whyOpen ? "Hide why" : "See why"}</span>
+              <ChevronDown
+                className={`h-3 w-3 transition-transform ${
+                  whyOpen ? "rotate-180" : ""
+                }`}
+                strokeWidth={2.25}
+              />
             </button>
           </div>
 
-          <AIFeedbackRow prompt={config.feedbackPrompt} api={feedback} />
-        </div>
-
-        {whyOpen && (
-          <div className="mt-2 rounded-lg bg-surface-muted/50 px-3 py-2.5 shimmer-in">
-            <ul className="space-y-1">
-              {config.trust.checks.map((c) => (
-                <li
-                  key={c}
-                  className="flex items-start gap-1.5 text-[11.5px] text-ink-muted"
-                >
-                  <Check
-                    className="mt-0.5 h-2.5 w-2.5 shrink-0 text-positive"
-                    strokeWidth={2.75}
-                  />
-                  <span>{c}</span>
-                </li>
-              ))}
-            </ul>
-            {config.trust.explanation && (
-              <div className="mt-2 border-t border-line/60 pt-2">
-                <p className="text-[11.5px] leading-relaxed text-ink-muted">
+          {whyOpen && (
+            <div className="mt-3 border-l-2 border-accent/40 pl-4 shimmer-in">
+              <ul className="space-y-1.5">
+                {config.trust.checks.map((c) => (
+                  <li
+                    key={c}
+                    className="flex items-start gap-2 text-[12.5px] text-ink-muted leading-relaxed"
+                  >
+                    <Check
+                      className="mt-1 h-3 w-3 shrink-0 text-positive"
+                      strokeWidth={2.75}
+                    />
+                    <span>{c}</span>
+                  </li>
+                ))}
+              </ul>
+              {config.trust.explanation && (
+                <p className="mt-2.5 text-[12.5px] leading-relaxed text-ink-muted">
                   {config.trust.explanation}
                 </p>
+              )}
+              <div className="mt-2.5 flex items-center gap-2 text-[11.5px] text-ink-subtle">
+                <span>Sources: {config.trust.sourcesNote}</span>
+                <span>·</span>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 font-medium text-accent transition-colors hover:text-accent-hover"
+                >
+                  <span>View source data</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={2.25} />
+                </button>
               </div>
-            )}
-            <div className="mt-2 flex items-center justify-between border-t border-line/60 pt-2 text-[10.5px] text-ink-subtle">
-              <span>All sources: {config.trust.sourcesNote}</span>
-              <button
-                type="button"
-                className="group flex items-center gap-1 transition-colors hover:text-accent"
-              >
-                <span>View source data</span>
-                <ExternalLink className="h-2.5 w-2.5" strokeWidth={2.25} />
-              </button>
             </div>
-          </div>
-        )}
+          )}
 
-        <AIFeedbackPanel
-          suggestions={config.feedbackSuggestions}
-          api={feedback}
-        />
+          <div className="mt-4 flex items-center gap-2 flex-wrap">
+            {config.actions.map((action) => {
+              const Icon = action.icon;
+              const isPrimary = action.variant === "primary";
+              return (
+                <button
+                  key={action.label}
+                  type="button"
+                  onClick={() => onAsk(action.query)}
+                  className={
+                    isPrimary
+                      ? "group flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-white transition-all hover:bg-ink/90"
+                      : "group flex items-center gap-2 rounded-full border border-line px-4 py-2.5 text-[13px] font-medium text-ink transition-colors hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+                  }
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={2.25} />
+                  <span>{action.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 text-[11px] text-ink-subtle">
+            <AIFeedbackRow prompt={config.feedbackPrompt} api={feedback} />
+          </div>
+
+          <AIFeedbackPanel
+            suggestions={config.feedbackSuggestions}
+            api={feedback}
+          />
+        </div>
       </div>
     </div>
   );
@@ -890,7 +999,7 @@ function CompactSignalCard({
             className={`inline-block h-1.5 w-1.5 rounded-full ${tokens.dot}`}
           />
           <span
-            className={`text-[10px] font-semibold uppercase tracking-[0.12em] ${tokens.text}`}
+            className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${tokens.text}`}
           >
             {config.kicker}
           </span>
@@ -902,7 +1011,7 @@ function CompactSignalCard({
         </span>
       </div>
       <div className="mt-1.5 flex items-center gap-1">
-        <span className="text-[13.5px] font-semibold text-ink leading-tight">
+        <span className="text-[14px] font-semibold text-ink leading-tight">
           {config.title}
         </span>
         <ArrowUpRight
@@ -910,7 +1019,7 @@ function CompactSignalCard({
           strokeWidth={2.5}
         />
       </div>
-      <div className="mt-0.5 text-[11.5px] text-ink-muted leading-snug">
+      <div className="mt-0.5 text-[12px] text-ink-muted leading-snug">
         {config.subtitle}
       </div>
     </button>
@@ -940,7 +1049,7 @@ function NumbersStrip({
     <div className="rounded-[20px] border border-line bg-surface card-shadow px-7 py-6">
       <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr] gap-6 items-end">
         <div>
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Today so far
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -953,7 +1062,7 @@ function NumbersStrip({
           </div>
           <div className="mt-4">
             <Sparkline values={SPARKLINE_DAYS} />
-            <div className="mt-1 flex items-center justify-between text-[10px] text-ink-subtle tabular">
+            <div className="mt-1 flex items-center justify-between text-[11px] text-ink-subtle tabular">
               <span>14 days ago</span>
               <span>Today</span>
             </div>
@@ -1050,12 +1159,12 @@ function CompactStat({
 
   return (
     <div>
-      <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
         {label}
       </div>
       <div className="mt-1 flex items-center gap-1">
         <span
-          className={`tabular text-[20px] font-semibold leading-none ${valueColor}`}
+          className={`tabular text-[18px] font-semibold leading-none ${valueColor}`}
         >
           {value}
         </span>
@@ -1085,7 +1194,7 @@ function SuggestionChips({ onAsk }: { onAsk: (q: string) => void }) {
     <div className="flex items-center gap-2 flex-wrap">
       <div className="flex items-center gap-1.5 mr-1">
         <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
           Try asking
         </span>
       </div>
@@ -1120,18 +1229,18 @@ function TopMovers({
     <div>
       <div className="mb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Top movers vs last Monday
           </span>
-          <span className="text-[10.5px] text-ink-subtle">·</span>
-          <span className="text-[10.5px] text-ink-subtle">
+          <span className="text-[11px] text-ink-subtle">·</span>
+          <span className="text-[11px] text-ink-subtle">
             biggest changes only
           </span>
         </div>
         <button
           type="button"
           onClick={() => onAsk("Show me performance of all 12 outlets")}
-          className="group flex items-center gap-1 text-[11.5px] font-medium text-accent transition-colors hover:text-accent-hover"
+          className="group flex items-center gap-1 text-[12px] font-medium text-accent transition-colors hover:text-accent-hover"
         >
           <span>Compare all 12</span>
           <ArrowUpRight
@@ -1198,10 +1307,10 @@ function TopMoverCard({
           {delta.toFixed(0)}%
         </span>
       </div>
-      <div className="mt-1.5 text-[12.5px] font-semibold leading-tight text-ink truncate w-full">
+      <div className="mt-1.5 text-[12px] font-semibold leading-tight text-ink truncate w-full">
         {outlet.name}
       </div>
-      <div className="mt-0.5 text-[10.5px] text-ink-subtle truncate w-full">
+      <div className="mt-0.5 text-[11px] text-ink-subtle truncate w-full">
         {outlet.manager}
       </div>
       <div className="mt-2 text-[11px] tabular text-ink-muted">

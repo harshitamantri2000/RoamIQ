@@ -26,6 +26,8 @@ import {
   Mic,
   FileText,
   RotateCcw,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 
 type Signal = "negative" | "warning" | "positive";
@@ -610,6 +612,7 @@ const CORRECTION_REPLIES = [
 
 export default function Home() {
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const [copilotExpanded, setCopilotExpanded] = useState(false);
   const [copilotQuery, setCopilotQuery] = useState<string | null>(null);
 
   const openCopilot = (query?: string) => {
@@ -617,12 +620,16 @@ export default function Home() {
     setCopilotOpen(true);
   };
 
+  const marginClass = !copilotOpen
+    ? "mr-0"
+    : copilotExpanded
+      ? "mr-[920px]"
+      : "mr-[540px]";
+
   return (
     <>
       <div
-        className={`flex flex-1 flex-col min-h-0 transition-[margin-right] duration-300 ease-out ${
-          copilotOpen ? "mr-[540px]" : "mr-0"
-        }`}
+        className={`flex flex-1 flex-col min-h-0 transition-[margin-right] duration-300 ease-out ${marginClass}`}
       >
         <SiteHeader />
 
@@ -687,6 +694,8 @@ export default function Home() {
       />
       <CopilotPanel
         open={copilotOpen}
+        expanded={copilotExpanded}
+        onToggleExpanded={() => setCopilotExpanded((s) => !s)}
         currentQuery={copilotQuery}
         setCurrentQuery={setCopilotQuery}
         onClose={() => setCopilotOpen(false)}
@@ -700,8 +709,8 @@ function SiteHeader() {
     <header className="shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <div className="flex items-center gap-2">
-          <span className="ai-gradient grid h-6 w-6 place-items-center rounded-md">
-            <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+          <span className="grid h-6 w-6 place-items-center rounded-md border border-line bg-surface">
+            <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
           </span>
           <span className="font-semibold tracking-tight text-ink text-[15px]">
             RoamIQ
@@ -944,11 +953,15 @@ type PanelView = "conversation" | "brief" | "sent";
 
 function CopilotPanel({
   open,
+  expanded,
+  onToggleExpanded,
   currentQuery,
   setCurrentQuery,
   onClose,
 }: {
   open: boolean;
+  expanded: boolean;
+  onToggleExpanded: () => void;
   currentQuery: string | null;
   setCurrentQuery: (q: string | null) => void;
   onClose: () => void;
@@ -963,30 +976,44 @@ function CopilotPanel({
 
   return (
     <aside
-      className={`fixed right-0 top-0 z-30 flex h-full w-[540px] flex-col border-l border-line bg-canvas transition-transform duration-300 ease-out ${
-        open ? "translate-x-0" : "translate-x-full"
-      }`}
+      className={`fixed right-0 top-0 z-30 flex h-full flex-col border-l border-line bg-canvas transition-[transform,width] duration-300 ease-out ${
+        expanded ? "w-[920px]" : "w-[540px]"
+      } ${open ? "translate-x-0" : "translate-x-full"}`}
     >
       <div className="shrink-0 flex items-center justify-between border-b border-line px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <span className="ai-gradient grid h-6 w-6 place-items-center rounded-md">
-            <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+          <span className="grid h-6 w-6 place-items-center rounded-md border border-line bg-surface">
+            <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
           </span>
           <span className="font-semibold tracking-tight text-ink text-[14px]">
             RoamIQ Copilot
           </span>
         </div>
-        <button
-          onClick={onClose}
-          className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
-          aria-label="Close"
-        >
-          <X className="h-4 w-4" strokeWidth={2.25} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={onToggleExpanded}
+            className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            aria-label={expanded ? "Collapse panel" : "Expand panel"}
+            title={expanded ? "Collapse panel" : "Expand panel"}
+          >
+            {expanded ? (
+              <Minimize2 className="h-4 w-4" strokeWidth={2.25} />
+            ) : (
+              <Maximize2 className="h-4 w-4" strokeWidth={2.25} />
+            )}
+          </button>
+          <button
+            onClick={onClose}
+            className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" strokeWidth={2.25} />
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="w-full px-6 py-6">
+        <div className={`mx-auto w-full px-6 py-6 transition-[max-width] duration-300 ${expanded ? "max-w-[760px]" : "max-w-none"}`}>
           {!currentQuery && <EmptyState onPick={setCurrentQuery} />}
 
           {currentQuery && view === "conversation" && (
@@ -1150,8 +1177,8 @@ function ActiveConversation({
       </div>
 
       <div className="flex items-start gap-2.5">
-        <span className="ai-gradient mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md">
-          <Sparkles className="h-3 w-3 text-white" strokeWidth={2.5} />
+        <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border border-line bg-surface">
+          <Sparkles className="h-3 w-3 text-accent" strokeWidth={2.5} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">

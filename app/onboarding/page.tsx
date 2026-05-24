@@ -14,21 +14,24 @@ import {
   Star,
   Users,
   Package,
-  Lightbulb,
   ArrowUpRight,
-  ShieldCheck,
   Lock,
   TrendingDown,
   TrendingUp,
-  PartyPopper,
   Search,
 } from "lucide-react";
+import {
+  OUTLETS,
+  totalToday,
+  totalYesterday,
+  outletsByStatus,
+} from "@/app/_data/outlets";
 
 // ────────────────────────────────────────────────────────────
 // Types & static data
 // ────────────────────────────────────────────────────────────
 
-type StepIndex = 0 | 1 | 2 | 3 | 4;
+type StepIndex = 0 | 1 | 2 | 3;
 
 type ChallengeKey =
   | "sales"
@@ -127,6 +130,7 @@ export default function OnboardingPage() {
   const [name, setName] = useState("Harshita Shah");
   const [brand, setBrand] = useState("FrankieExpress");
   const [outletCount, setOutletCount] = useState("12");
+  const [monthlyTarget, setMonthlyTarget] = useState("1.5Cr");
   const [challenges, setChallenges] = useState<ChallengeKey[]>([
     "sales",
     "refunds",
@@ -149,9 +153,11 @@ export default function OnboardingPage() {
     return true;
   }, [step, name, brand, outletCount, challenges, connected]);
 
-  const next = () => setStep((s) => (s < 4 ? ((s + 1) as StepIndex) : s));
+  const next = () => setStep((s) => (s < 3 ? ((s + 1) as StepIndex) : s));
   const back = () => setStep((s) => (s > 0 ? ((s - 1) as StepIndex) : s));
   const finish = () => router.push("/today");
+  const askChat = (q: string) =>
+    router.push(`/chat?q=${encodeURIComponent(q)}`);
 
   const firstName = name.trim().split(/\s+/)[0] || "there";
 
@@ -166,13 +172,14 @@ export default function OnboardingPage() {
 
           {step === 1 && (
             <SetupStep
-              firstName={firstName}
               name={name}
               setName={setName}
               brand={brand}
               setBrand={setBrand}
               outletCount={outletCount}
               setOutletCount={setOutletCount}
+              monthlyTarget={monthlyTarget}
+              setMonthlyTarget={setMonthlyTarget}
               challenges={challenges}
               setChallenges={setChallenges}
             />
@@ -187,16 +194,16 @@ export default function OnboardingPage() {
           )}
 
           {step === 3 && (
-            <AnalyzeStep firstName={firstName} onComplete={() => setStep(4)} />
-          )}
-
-          {step === 4 && (
-            <ValueMomentStep firstName={firstName} onFinish={finish} />
+            <InsightsStep
+              firstName={firstName}
+              onFinish={finish}
+              onAsk={askChat}
+            />
           )}
         </div>
       </main>
 
-      {step !== 0 && step !== 3 && step !== 4 && (
+      {step !== 0 && step !== 3 && (
         <Footer
           onBack={back}
           onContinue={next}
@@ -216,21 +223,14 @@ export default function OnboardingPage() {
 function Header() {
   return (
     <header className="shrink-0 border-b border-line bg-canvas/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+      <div className="mx-auto flex max-w-6xl items-center px-6 py-3">
         <div className="flex items-center gap-2">
-          <span className="ai-gradient grid h-6 w-6 place-items-center rounded-md">
-            <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+          <span className="grid h-6 w-6 place-items-center rounded-md border border-line bg-surface">
+            <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
           </span>
-          <span className="font-semibold tracking-tight text-ink text-[15px]">
+          <span className="font-semibold tracking-tight text-ink text-[14px]">
             RoamIQ
           </span>
-          <span className="ml-2 rounded-md bg-accent-softer px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
-            Let&rsquo;s get to know each other
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-ink-muted">
-          <Lock className="h-3 w-3 text-positive" strokeWidth={2.5} />
-          <span>Secure · read-only</span>
         </div>
       </div>
     </header>
@@ -240,10 +240,9 @@ function Header() {
 function Progress({ step }: { step: StepIndex }) {
   const labels = [
     "Welcome",
-    "Tell me about you",
+    "About you",
     "Connect systems",
-    "Let's analyze",
-    "All set!",
+    "Instant insights",
   ];
   return (
     <div className="shrink-0 border-b border-line bg-canvas">
@@ -255,7 +254,7 @@ function Progress({ step }: { step: StepIndex }) {
             <div key={label} className="flex flex-1 items-center gap-2">
               <div className="flex items-center gap-2">
                 <span
-                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold tabular transition-colors ${
+                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold tabular transition-colors ${
                     isDone
                       ? "bg-accent text-white"
                       : isActive
@@ -270,7 +269,7 @@ function Progress({ step }: { step: StepIndex }) {
                   )}
                 </span>
                 <span
-                  className={`hidden sm:inline text-[11.5px] font-medium tracking-tight ${
+                  className={`hidden sm:inline text-[12px] font-medium tracking-tight ${
                     isActive
                       ? "text-ink"
                       : isDone
@@ -316,7 +315,7 @@ function Footer({
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink"
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[14px] text-ink-muted transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.25} />
             <span>Back</span>
@@ -324,21 +323,21 @@ function Footer({
           <button
             type="button"
             onClick={onSkip}
-            className="text-[11.5px] text-ink-subtle transition-colors hover:text-ink underline-offset-2 hover:underline"
+            className="text-[12px] text-ink-subtle transition-colors hover:text-ink underline-offset-2 hover:underline"
           >
             Skip for now
           </button>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-[11.5px] text-ink-subtle tabular">
-            Step {step + 1} of 5
+          <span className="text-[12px] text-ink-subtle tabular">
+            Step {step + 1} of 4
           </span>
           <button
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
-            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[14px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
           >
             <span>Continue</span>
             <ArrowRight
@@ -364,90 +363,34 @@ function WelcomeStep({
   onStart: () => void;
 }) {
   return (
-    <div className="shimmer-in">
-      <div className="flex flex-col items-center text-center">
-        <div className="relative">
-          <span className="ai-gradient grid h-16 w-16 place-items-center rounded-2xl shadow-[0_8px_28px_rgba(59,130,246,0.35)]">
-            <Sparkles className="h-8 w-8 text-white" strokeWidth={2.25} />
-          </span>
-          <span className="pulse-dot absolute -right-1 -top-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
-        </div>
-
-        <h1 className="mt-7 text-[34px] font-semibold tracking-[-0.02em] leading-[1.1] text-ink">
-          Hi {firstName}{" "}
-          <span className="inline-block" aria-hidden>
-            👋
-          </span>
-        </h1>
-        <h2 className="mt-2 text-[20px] font-medium tracking-[-0.01em] text-ink-muted leading-snug">
-          I&rsquo;m <span className="text-accent font-semibold">RoamIQ</span> —
-          your new restaurant co-pilot.
-        </h2>
-
-        <p className="mt-4 max-w-md text-[14.5px] leading-relaxed text-ink-muted">
-          I&rsquo;ll help you run your outlets without the morning stress. No
-          spreadsheets, no apps to juggle. Just ask, and I&rsquo;ll find the
-          answer.
-        </p>
-      </div>
-
-      <div className="mt-9 space-y-2">
-        <FeatureRow
-          title="I'll spot what matters first"
-          detail="Anomalies surface automatically across POS, delivery, reviews and roster."
-        />
-        <FeatureRow
-          title="We'll figure things out together"
-          detail="Ask follow-ups in plain English. Drill into evidence. Compare outlets."
-        />
-        <FeatureRow
-          title="I'll draft the manager note when you're ready"
-          detail="One tap to brief your team with evidence and a scheduled follow-up."
-        />
-      </div>
-
-      <div className="mt-9 flex flex-col items-center">
-        <button
-          type="button"
-          onClick={onStart}
-          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
-        >
-          <span>Let&rsquo;s set up in 3 minutes</span>
-          <ArrowRight
-            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-            strokeWidth={2.5}
-          />
-        </button>
-
-        <button
-          type="button"
-          onClick={onStart}
-          className="group mt-3 flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[11.5px] font-medium text-ink-muted transition-all hover:border-accent/30 hover:text-accent-ink"
-        >
-          <Mic className="h-3 w-3 text-accent" strokeWidth={2.5} />
-          <span>Prefer to speak? Use the mic anytime →</span>
-        </button>
-
-        <p className="mt-3 text-[11.5px] text-ink-subtle">
-          You can edit anything later · No credit card needed
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function FeatureRow({ title, detail }: { title: string; detail: string }) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 card-shadow">
-      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-ink">
-        <Sparkles className="h-3 w-3" strokeWidth={2.5} />
+    <div className="shimmer-in flex min-h-[420px] flex-col items-center justify-center text-center">
+      <span className="grid h-16 w-16 place-items-center rounded-2xl border border-line bg-surface shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+        <Sparkles className="h-7 w-7 text-accent" strokeWidth={2.25} />
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-semibold text-ink">{title}</div>
-        <div className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">
-          {detail}
-        </div>
-      </div>
+
+      <h1 className="mt-8 text-[36px] font-semibold tracking-[-0.025em] leading-[1.05] text-ink">
+        Hi {firstName} 👋
+      </h1>
+      <h2 className="mt-3 max-w-sm text-[18px] tracking-[-0.005em] text-ink-muted leading-snug">
+        I&rsquo;m <span className="text-accent font-semibold">RoamIQ</span>,
+        your restaurant co-pilot.
+      </h2>
+
+      <button
+        type="button"
+        onClick={onStart}
+        className="group mt-9 flex items-center gap-2 rounded-xl ai-gradient px-6 py-3.5 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
+      >
+        <span>Set me up in 3 minutes</span>
+        <ArrowRight
+          className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+          strokeWidth={2.5}
+        />
+      </button>
+
+      <p className="mt-4 text-[12px] text-ink-subtle">
+        4 quick steps · read-only · edit anything later
+      </p>
     </div>
   );
 }
@@ -457,23 +400,25 @@ function FeatureRow({ title, detail }: { title: string; detail: string }) {
 // ────────────────────────────────────────────────────────────
 
 function SetupStep({
-  firstName,
   name,
   setName,
   brand,
   setBrand,
   outletCount,
   setOutletCount,
+  monthlyTarget,
+  setMonthlyTarget,
   challenges,
   setChallenges,
 }: {
-  firstName: string;
   name: string;
   setName: (v: string) => void;
   brand: string;
   setBrand: (v: string) => void;
   outletCount: string;
   setOutletCount: (v: string) => void;
+  monthlyTarget: string;
+  setMonthlyTarget: (v: string) => void;
   challenges: ChallengeKey[];
   setChallenges: (v: ChallengeKey[]) => void;
 }) {
@@ -486,144 +431,76 @@ function SetupStep({
   };
 
   return (
-    <div>
-      <StepHeading
-        eyebrow="Tell me about you"
-        title="A few quick things"
-        subtitle="So I can tune the briefing to what you actually care about. This takes about a minute."
-      />
+    <div className="shimmer-in">
+      <h2 className="text-[22px] font-semibold tracking-[-0.015em] text-ink leading-tight">
+        Tell me about you
+      </h2>
+      <p className="mt-1.5 text-[14px] text-ink-muted">
+        Confirm your details and pick what&rsquo;s on your mind.
+      </p>
 
-      <div className="mt-8 space-y-7">
-        <ConversationTurn
-          delay={0}
-          question="What should I call you?"
-          help="And what's your brand name?"
-        >
-          <div className="grid grid-cols-2 gap-2.5">
-            <TextInput
-              label="Your name"
-              value={name}
-              onChange={setName}
-              placeholder="Harshita Shah"
-            />
-            <TextInput
-              label="Brand name"
-              value={brand}
-              onChange={setBrand}
-              placeholder="FrankieExpress"
-            />
-          </div>
-        </ConversationTurn>
-
-        <ConversationTurn
-          delay={120}
-          question={`How many outlets do you run today, ${firstName}?`}
-          help="Don't worry about precision — I'll discover the rest from your POS in the next step."
-        >
-          <div className="grid grid-cols-[140px_1fr] gap-2.5 items-end">
-            <TextInput
-              label="Outlets"
-              value={outletCount}
-              onChange={(v) => setOutletCount(v.replace(/[^0-9]/g, ""))}
-              placeholder="12"
-            />
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-surface-muted/40 px-3 py-2.5">
-              <Search className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2.25} />
-              <span className="text-[11.5px] text-ink-muted leading-snug">
-                I&rsquo;ll auto-detect outlet names and locations from your POS
-                connection — no need to type each one.
-              </span>
-            </div>
-          </div>
-        </ConversationTurn>
-
-        <ConversationTurn
-          delay={240}
-          question="What's the biggest challenge for you right now?"
-          help="Pick up to 3 — I'll prioritise these in your morning briefing."
-        >
-          <div className="grid grid-cols-1 gap-2">
-            {CHALLENGES.map((c) => {
-              const active = challenges.includes(c.key);
-              const disabled = !active && challenges.length >= 3;
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => toggleChallenge(c.key)}
-                  disabled={disabled}
-                  className={`group flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-[13px] font-medium transition-all ${
-                    active
-                      ? "border-accent bg-accent-soft text-accent-ink"
-                      : "border-line bg-surface text-ink hover:border-accent/30 hover:bg-accent-softer"
-                  } ${
-                    disabled
-                      ? "cursor-not-allowed opacity-40 hover:border-line hover:bg-surface"
-                      : ""
-                  }`}
-                >
-                  <span>{c.label}</span>
-                  <span
-                    className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
-                      active
-                        ? "border-accent bg-accent text-white"
-                        : "border-line-strong bg-surface"
-                    }`}
-                  >
-                    {active && (
-                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div className="text-[11px] tabular text-ink-subtle">
-              {challenges.length} of 3 picked
-            </div>
-            <div className="flex items-center gap-1 text-[10.5px] text-ink-subtle">
-              <Lock className="h-3 w-3 text-positive" strokeWidth={2.5} />
-              <span>I never share this with anyone outside RoamIQ.</span>
-            </div>
-          </div>
-        </ConversationTurn>
+      <div className="mt-7 grid grid-cols-[1fr_1fr] gap-2.5">
+        <TextInput
+          label="Your name"
+          value={name}
+          onChange={setName}
+          placeholder="Harshita Shah"
+        />
+        <TextInput
+          label="Brand"
+          value={brand}
+          onChange={setBrand}
+          placeholder="FrankieExpress"
+        />
+        <TextInput
+          label="Outlets"
+          value={outletCount}
+          onChange={(v) => setOutletCount(v.replace(/[^0-9]/g, ""))}
+          placeholder="12"
+        />
+        <TextInput
+          label="Monthly target (₹)"
+          value={monthlyTarget}
+          onChange={setMonthlyTarget}
+          placeholder="1.5Cr"
+        />
       </div>
-    </div>
-  );
-}
 
-function ConversationTurn({
-  question,
-  help,
-  delay,
-  children,
-}: {
-  question: string;
-  help?: string;
-  delay: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className="shimmer-in flex items-start gap-3"
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <span className="ai-gradient mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg">
-        <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 card-shadow">
-          <div className="text-[14px] font-medium text-ink leading-snug">
-            {question}
-          </div>
-          {help && (
-            <div className="mt-1 text-[12px] text-ink-muted leading-snug">
-              {help}
-            </div>
-          )}
+      <div className="mt-8">
+        <div className="flex items-baseline justify-between">
+          <h3 className="text-[14px] font-semibold text-ink">
+            What&rsquo;s on your mind right now?
+          </h3>
+          <span className="text-[11px] tabular text-ink-subtle">
+            {challenges.length} / 3
+          </span>
         </div>
-        <div className="mt-3">{children}</div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {CHALLENGES.map((c) => {
+            const active = challenges.includes(c.key);
+            const disabled = !active && challenges.length >= 3;
+            return (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => toggleChallenge(c.key)}
+                disabled={disabled}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-all ${
+                  active
+                    ? "border-accent bg-accent-soft text-accent-ink"
+                    : "border-line bg-surface text-ink-muted hover:border-accent/30 hover:text-ink"
+                } ${
+                  disabled
+                    ? "cursor-not-allowed opacity-40 hover:border-line hover:text-ink-muted"
+                    : ""
+                }`}
+              >
+                {active && <Check className="h-3 w-3" strokeWidth={3} />}
+                <span>{c.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -631,7 +508,7 @@ function ConversationTurn({
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+    <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
       {children}
     </div>
   );
@@ -696,15 +573,36 @@ function ConnectStep({
     setPending((p) => ({ ...p, [key]: true }));
     window.setTimeout(() => {
       setPending((p) => ({ ...p, [key]: false }));
-      setConnected([...connected, key]);
+      setConnected(
+        connected.includes(key) ? connected : [...connected, key]
+      );
     }, 1400);
   };
 
   const connectAll = () => {
-    SOURCES.forEach((s, i) => {
-      if (connected.includes(s.key) || pending[s.key]) return;
-      window.setTimeout(() => handleConnect(s.key), i * 250);
+    const remaining = SOURCES.filter(
+      (s) => !connected.includes(s.key) && !pending[s.key]
+    );
+    if (remaining.length === 0) return;
+
+    setPending((p) => {
+      const next = { ...p };
+      remaining.forEach((s) => {
+        next[s.key] = true;
+      });
+      return next;
     });
+
+    window.setTimeout(() => {
+      setPending((p) => {
+        const next = { ...p };
+        remaining.forEach((s) => {
+          next[s.key] = false;
+        });
+        return next;
+      });
+      setConnected(SOURCES.map((s) => s.key));
+    }, 1400);
   };
 
   const allConnected = connected.length === SOURCES.length;
@@ -724,7 +622,7 @@ function ConnectStep({
             <Lock className="h-3.5 w-3.5" strokeWidth={2.5} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[12.5px] font-semibold text-ink leading-tight">
+            <div className="text-[12px] font-semibold text-ink leading-tight">
               We only read your data. Nothing changes without your permission.
             </div>
             <div className="mt-1 flex items-center gap-2 text-[11px] text-ink-muted">
@@ -738,19 +636,41 @@ function ConnectStep({
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-end">
-        <button
-          type="button"
-          onClick={connectAll}
-          disabled={allConnected}
-          className="flex items-center gap-1.5 text-[12px] font-medium text-accent transition-colors hover:text-accent-hover disabled:opacity-40"
-        >
-          <Sparkles className="h-3 w-3" strokeWidth={2.5} />
-          <span>Connect all</span>
-        </button>
+      <div className="mt-4 rounded-xl border border-line bg-surface-muted/40 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-[12px] text-ink min-w-0">
+            <span className="font-semibold">
+              {connected.length} of {SOURCES.length}
+            </span>{" "}
+            connected
+            <span className="text-ink-subtle">
+              {" · "}
+              {connected.length >= 3
+                ? "Enough to get started"
+                : `${3 - connected.length} more to continue`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={connectAll}
+            disabled={allConnected}
+            className="flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-accent transition-colors hover:text-accent-hover disabled:opacity-40"
+          >
+            <Sparkles className="h-3 w-3" strokeWidth={2.5} />
+            <span>Connect all</span>
+          </button>
+        </div>
+        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-line">
+          <div
+            className="h-full ai-gradient transition-all duration-500"
+            style={{
+              width: `${(connected.length / SOURCES.length) * 100}%`,
+            }}
+          />
+        </div>
       </div>
 
-      <div className="mt-2 space-y-2">
+      <div className="mt-3 space-y-2">
         {SOURCES.map((src) => (
           <SourceRow
             key={src.key}
@@ -763,44 +683,20 @@ function ConnectStep({
 
       {showPreview && (
         <div className="mt-4 shimmer-in flex items-start gap-3 rounded-xl border border-accent/25 bg-accent-softer/60 px-4 py-3">
-          <span className="ai-gradient grid h-7 w-7 shrink-0 place-items-center rounded-md">
-            <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line bg-surface">
+            <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[12.5px] font-semibold text-ink leading-tight">
+            <div className="text-[12px] font-semibold text-ink leading-tight">
               I can already see your sales from last week.
             </div>
-            <div className="mt-0.5 text-[11.5px] text-ink-muted leading-snug">
+            <div className="mt-0.5 text-[12px] text-ink-muted leading-snug">
               Connect a couple more for the full picture — staffing patterns,
               review themes, stockouts.
             </div>
           </div>
         </div>
       )}
-
-      <div className="mt-5 rounded-xl border border-line bg-surface-muted/40 px-4 py-3">
-        <div className="flex items-center justify-between">
-          <div className="text-[12.5px] text-ink">
-            <span className="font-semibold">
-              {connected.length} of {SOURCES.length}
-            </span>{" "}
-            connected
-          </div>
-          <div className="text-[11.5px] text-ink-subtle">
-            {connected.length >= 3
-              ? "Enough to get started — add more later for richer briefings"
-              : `Connect at least ${3 - connected.length} more to continue`}
-          </div>
-        </div>
-        <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-line">
-          <div
-            className="h-full ai-gradient transition-all duration-500"
-            style={{
-              width: `${(connected.length / SOURCES.length) * 100}%`,
-            }}
-          />
-        </div>
-      </div>
     </div>
   );
 }
@@ -833,14 +729,14 @@ function SourceRow({
         <Icon className="h-4 w-4" strokeWidth={2.25} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-semibold text-ink">
+        <div className="text-[14px] font-semibold text-ink">
           {source.label}
         </div>
-        <div className="mt-0.5 text-[11.5px] text-ink-muted">
+        <div className="mt-0.5 text-[12px] text-ink-muted">
           {state === "connected" ? source.syncedNote : source.description}
         </div>
         {state === "idle" && (
-          <div className="mt-0.5 text-[10.5px] text-ink-subtle italic">
+          <div className="mt-0.5 text-[11px] text-ink-subtle italic">
             {source.brands}
           </div>
         )}
@@ -874,51 +770,66 @@ function SourceRow({
 }
 
 // ────────────────────────────────────────────────────────────
-// Step 3 — Let's analyze (the wow moment)
+// Step 3 — Instant insights (analyze + reveal — the wow moment)
 // ────────────────────────────────────────────────────────────
 
-function AnalyzeStep({
+function InsightsStep({
   firstName,
-  onComplete,
+  onFinish,
+  onAsk,
 }: {
   firstName: string;
-  onComplete: () => void;
+  onFinish: () => void;
+  onAsk: (q: string) => void;
 }) {
+  const [phase, setPhase] = useState<"analyzing" | "ready">("analyzing");
   const [completed, setCompleted] = useState(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
-    const cadence = 700;
+    const cadence = 420;
     ANALYZE_INSIGHTS.forEach((_, i) => {
       timersRef.current.push(
         setTimeout(() => setCompleted(i + 1), cadence * (i + 1))
       );
     });
     timersRef.current.push(
-      setTimeout(onComplete, cadence * (ANALYZE_INSIGHTS.length + 1))
+      setTimeout(
+        () => setPhase("ready"),
+        cadence * (ANALYZE_INSIGHTS.length + 1)
+      )
     );
     return () => {
       timersRef.current.forEach(clearTimeout);
       timersRef.current = [];
     };
-  }, [onComplete]);
+  }, []);
 
-  const allDone = completed >= ANALYZE_INSIGHTS.length;
+  if (phase === "analyzing") {
+    return <AnalyzingPhase firstName={firstName} completed={completed} />;
+  }
 
+  return <ReadyPhase firstName={firstName} onFinish={onFinish} onAsk={onAsk} />;
+}
+
+function AnalyzingPhase({
+  firstName,
+  completed,
+}: {
+  firstName: string;
+  completed: number;
+}) {
   return (
     <div className="shimmer-in">
       <div className="flex flex-col items-center text-center">
-        <div className="relative">
-          <span className="ai-gradient grid h-16 w-16 place-items-center rounded-2xl shadow-[0_8px_28px_rgba(59,130,246,0.35)]">
-            <Search className="h-7 w-7 text-white" strokeWidth={2.25} />
-          </span>
-          <span className="pulse-dot absolute -right-1 -top-1 inline-block h-2.5 w-2.5 rounded-full bg-glow" />
-        </div>
-        <h2 className="mt-6 text-[24px] font-semibold tracking-[-0.01em] text-ink">
+        <span className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+          <Search className="h-6 w-6 text-accent" strokeWidth={2.25} />
+        </span>
+        <h2 className="mt-5 text-[22px] font-semibold tracking-[-0.01em] text-ink">
           Reading your last 30 days
         </h2>
-        <p className="mt-1.5 text-[13.5px] text-ink-muted">
-          Hang tight, {firstName}. Let me see what I can find.
+        <p className="mt-1 text-[14px] text-ink-muted">
+          Hang tight, {firstName}.
         </p>
       </div>
 
@@ -961,7 +872,7 @@ function AnalyzeStep({
               </span>
               <div className="min-w-0 flex-1">
                 <div
-                  className={`text-[13px] leading-snug ${
+                  className={`text-[14px] leading-snug ${
                     isPending ? "text-ink-subtle" : "text-ink"
                   }`}
                 >
@@ -971,7 +882,7 @@ function AnalyzeStep({
                   )}
                 </div>
                 {isDone && insight.highlight && (
-                  <div className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
+                  <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
                     Insight worth your attention
                   </div>
                 )}
@@ -981,219 +892,309 @@ function AnalyzeStep({
         })}
       </ol>
 
-      {allDone && (
-        <div className="mt-6 shimmer-in flex flex-col items-center gap-2 text-center">
-          <div className="flex items-center gap-1.5 rounded-full bg-accent-softer px-3 py-1.5 text-[12px] font-semibold text-accent-ink">
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={2.5} />
-            <span>I&rsquo;ve already found 3 useful insights for you</span>
+      <div className="mt-6 flex items-center justify-center gap-1.5 text-[12px] text-ink-subtle">
+        <Mic className="h-3 w-3" strokeWidth={2.25} />
+        <span>Tip — you can ask me anything by voice or text after this</span>
+      </div>
+    </div>
+  );
+}
+
+function ReadyPhase({
+  firstName,
+  onFinish,
+  onAsk,
+}: {
+  firstName: string;
+  onFinish: () => void;
+  onAsk: (q: string) => void;
+}) {
+  const critical = outletsByStatus("critical").length;
+  const watch = outletsByStatus("watch").length;
+  const healthy = outletsByStatus("healthy").length;
+  const total = OUTLETS.length;
+  const deltaYday = ((totalToday - totalYesterday) / totalYesterday) * 100;
+
+  return (
+    <div className="shimmer-in">
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
+          Done · 2.5 sec
+        </div>
+        <h2 className="mt-1.5 text-[22px] font-semibold tracking-[-0.015em] leading-[1.15] text-ink">
+          Here&rsquo;s what I found, {firstName}.
+        </h2>
+        <p className="mt-1.5 text-[14px] text-ink-muted leading-snug">
+          Three things across your {total} outlets — exactly how they&rsquo;ll
+          show up on your dashboard.
+        </p>
+      </div>
+
+      <div className="mt-5 space-y-3">
+        <OverallCard
+          totalLabel={formatLakh(totalToday)}
+          delta={deltaYday}
+          critical={critical}
+          watch={watch}
+          healthy={healthy}
+          total={total}
+        />
+
+        <PreviewHeroCard
+          tone="critical"
+          kicker="Needs you first"
+          metric="−18%"
+          metricCaption={
+            <>
+              weekend sales · lost <span className="tabular">₹1.8L</span>
+            </>
+          }
+          title="Weekend sales fell sharply"
+          subtitle="Ahmedabad Satellite · worst weekend in 6 weeks"
+          summary={
+            <>
+              Saturday dinner broke down. Two kitchen staff didn&rsquo;t show,
+              delivery hit <span className="font-semibold">56 min</span>, and
+              refunds spiked to <span className="font-semibold">11%</span>.
+            </>
+          }
+          onClick={() =>
+            onAsk("Why did Ahmedabad Satellite drop 18% this weekend?")
+          }
+        />
+
+        <PreviewCompactCard
+          tone="positive"
+          kicker="Working well"
+          metric="+22%"
+          title="Paneer wrap is selling"
+          subtitle="Up across 8 outlets this week"
+        />
+      </div>
+
+      <div className="mt-6 flex flex-col items-center text-center">
+        <button
+          type="button"
+          onClick={onFinish}
+          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
+        >
+          <span>Go to dashboard</span>
+          <ArrowRight
+            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+            strokeWidth={2.5}
+          />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OverallCard({
+  totalLabel,
+  delta,
+  critical,
+  watch,
+  healthy,
+  total,
+}: {
+  totalLabel: string;
+  delta: number;
+  critical: number;
+  watch: number;
+  healthy: number;
+  total: number;
+}) {
+  const positive = delta >= 0;
+  const deltaLabel = `${positive ? "+" : ""}${delta.toFixed(1)}%`;
+  return (
+    <div className="rounded-2xl border border-line bg-surface card-shadow px-5 py-4">
+      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+            Today across {total} outlets
+          </div>
+          <div className="mt-1 tabular text-[22px] font-semibold leading-none tracking-[-0.02em] text-ink">
+            {totalLabel}
           </div>
         </div>
-      )}
-
-      <div className="mt-6 flex items-center justify-center gap-1.5 text-[11.5px] text-ink-subtle">
-        <Mic className="h-3 w-3" strokeWidth={2.25} />
-        <span>
-          Tip — once setup is done, you can ask anything by voice or text
+        <div
+          className={`flex items-center gap-1 text-[12px] font-semibold ${
+            positive ? "text-positive" : "text-negative"
+          }`}
+        >
+          {positive ? (
+            <TrendingUp className="h-3 w-3" strokeWidth={2.5} />
+          ) : (
+            <TrendingDown className="h-3 w-3" strokeWidth={2.5} />
+          )}
+          <span className="tabular">{deltaLabel}</span>
+          <span className="text-ink-subtle font-normal">vs yesterday</span>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-2.5 flex-wrap text-[12px] text-ink-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-negative" />
+          <span>
+            <span className="font-semibold text-ink">{critical}</span> critical
+          </span>
+        </span>
+        <span className="text-ink-subtle">·</span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-warning" />
+          <span>
+            <span className="font-semibold text-ink">{watch}</span> watch
+          </span>
+        </span>
+        <span className="text-ink-subtle">·</span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-positive" />
+          <span>
+            <span className="font-semibold text-ink">{healthy}</span> healthy
+          </span>
         </span>
       </div>
     </div>
   );
 }
 
-// ────────────────────────────────────────────────────────────
-// Step 4 — All set (value moment with celebration)
-// ────────────────────────────────────────────────────────────
+type PreviewTone = "critical" | "watch" | "positive";
 
-function ValueMomentStep({
-  firstName,
-  onFinish,
-}: {
-  firstName: string;
-  onFinish: () => void;
-}) {
-  return (
-    <div className="shimmer-in">
-      <div className="flex flex-col items-center text-center">
-        <div className="relative">
-          <span className="ai-gradient grid h-16 w-16 place-items-center rounded-2xl shadow-[0_8px_28px_rgba(59,130,246,0.35)]">
-            <PartyPopper className="h-8 w-8 text-white" strokeWidth={2.25} />
-          </span>
-          <Confetti />
-        </div>
-        <h2 className="mt-6 text-[28px] font-semibold tracking-[-0.02em] leading-[1.05] text-ink">
-          All set, {firstName}!
-        </h2>
-        <p className="mt-2 max-w-md text-[14px] leading-relaxed text-ink-muted">
-          I&rsquo;ve read your last 30 days across 12 outlets. Here&rsquo;s what
-          stood out — these are waiting for you on your dashboard.
-        </p>
-      </div>
+const PREVIEW_TONE_TOKENS: Record<
+  PreviewTone,
+  { dot: string; text: string; bar: string }
+> = {
+  critical: { dot: "bg-negative", text: "text-negative", bar: "bg-negative" },
+  watch: { dot: "bg-warning", text: "text-warning", bar: "bg-warning" },
+  positive: { dot: "bg-positive", text: "text-positive", bar: "bg-positive" },
+};
 
-      <div className="mt-7 space-y-2.5">
-        <FoundCard
-          tone="negative"
-          kicker="Needs you first"
-          title="Ahmedabad Satellite"
-          metric="−18%"
-          detail="Worst weekend in 6 weeks · staff shortage + 56-min SLA"
-        />
-        <FoundCard
-          tone="warning"
-          kicker="Watch this"
-          title="Refund complaints rising"
-          metric="+0.4%"
-          detail="Vadodara and Pune Kothrud, last 7 days"
-        />
-        <FoundCard
-          tone="positive"
-          kicker="Good news"
-          title="Paneer wrap is selling"
-          metric="+22%"
-          detail="Up across 8 outlets · Swiggy featured it on homepage"
-        />
-      </div>
-
-      <div className="mt-7 rounded-xl border border-line bg-surface card-shadow px-4 py-3.5">
-        <div className="flex items-center gap-1.5">
-          <Lightbulb className="h-3.5 w-3.5 text-accent" strokeWidth={2.25} />
-          <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-            Want to try me? Ask any of these
-          </span>
-        </div>
-        <div className="mt-2 space-y-1.5">
-          <TrySuggestion text="Give me today's morning brief" />
-          <TrySuggestion text="What should I focus on today?" />
-          <TrySuggestion text="Show me performance of all outlets" />
-        </div>
-      </div>
-
-      <div className="mt-8 flex flex-col items-center">
-        <button
-          type="button"
-          onClick={onFinish}
-          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
-        >
-          <span>Take me to Today</span>
-          <ArrowRight
-            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-            strokeWidth={2.5}
-          />
-        </button>
-        <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-ink-subtle">
-          <Mic className="h-3 w-3" strokeWidth={2.25} />
-          <span>You can ask by typing or voice anytime</span>
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function Confetti() {
-  // Decorative SVG-less confetti — small dots radiating around the icon
-  const dots = [
-    { left: -18, top: -10, color: "bg-accent", size: 1.5, delay: 0 },
-    { left: 70, top: -6, color: "bg-positive", size: 1.5, delay: 80 },
-    { left: -22, top: 60, color: "bg-warning", size: 1.5, delay: 160 },
-    { left: 75, top: 55, color: "bg-accent", size: 1.5, delay: 240 },
-    { left: 30, top: -16, color: "bg-positive", size: 1.5, delay: 60 },
-    { left: 25, top: 76, color: "bg-warning", size: 1.5, delay: 200 },
-  ];
-  return (
-    <>
-      {dots.map((d, i) => (
-        <span
-          key={i}
-          className={`absolute pulse-dot rounded-full ${d.color}`}
-          style={{
-            left: `${d.left}px`,
-            top: `${d.top}px`,
-            width: `${d.size * 4}px`,
-            height: `${d.size * 4}px`,
-            animationDelay: `${d.delay}ms`,
-          }}
-        />
-      ))}
-    </>
-  );
-}
-
-function FoundCard({
+// Mirrors today/page.tsx HeroSignalCard, simplified for preview
+function PreviewHeroCard({
   tone,
   kicker,
-  title,
   metric,
-  detail,
+  metricCaption,
+  title,
+  subtitle,
+  summary,
+  onClick,
 }: {
-  tone: "negative" | "warning" | "positive";
+  tone: PreviewTone;
   kicker: string;
-  title: string;
   metric: string;
-  detail: string;
+  metricCaption: React.ReactNode;
+  title: string;
+  subtitle: string;
+  summary: React.ReactNode;
+  onClick: () => void;
 }) {
-  const tokens =
-    tone === "negative"
-      ? {
-          iconBg: "bg-negative-soft",
-          iconText: "text-negative",
-          kickerText: "text-negative",
-          metricText: "text-negative",
-          Icon: TrendingDown,
-        }
-      : tone === "warning"
-      ? {
-          iconBg: "bg-warning-soft",
-          iconText: "text-warning",
-          kickerText: "text-warning",
-          metricText: "text-warning",
-          Icon: ShieldCheck,
-        }
-      : {
-          iconBg: "bg-positive-soft",
-          iconText: "text-positive",
-          kickerText: "text-positive",
-          metricText: "text-positive",
-          Icon: TrendingUp,
-        };
+  const tokens = PREVIEW_TONE_TOKENS[tone];
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface card-shadow px-4 py-3">
+    <button
+      type="button"
+      onClick={onClick}
+      className="group relative block w-full overflow-hidden rounded-[20px] border border-line bg-surface card-shadow-lg text-left transition-all hover:border-accent/30"
+    >
       <span
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${tokens.iconBg} ${tokens.iconText}`}
-      >
-        <tokens.Icon className="h-4 w-4" strokeWidth={2.25} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div
-          className={`text-[10px] font-semibold uppercase tracking-[0.12em] ${tokens.kickerText}`}
-        >
-          {kicker}
+        className={`absolute left-6 top-0 h-1 w-10 rounded-b-full ${tokens.bar}`}
+      />
+      <div className="relative p-5">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span
+              className={`pulse-dot inline-block h-2 w-2 rounded-full ${tokens.dot}`}
+            />
+            <span
+              className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${tokens.text}`}
+            >
+              {kicker}
+            </span>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <span
+              className={`tabular text-[22px] font-semibold leading-none tracking-[-0.02em] ${tokens.text}`}
+            >
+              {metric}
+            </span>
+            <span className="text-[11px] text-ink-muted">{metricCaption}</span>
+          </div>
         </div>
-        <div className="text-[13.5px] font-semibold text-ink leading-tight">
-          {title}
+
+        <div className="mt-2.5 flex items-center gap-1.5">
+          <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink leading-[1.2]">
+            {title}
+          </h3>
+          <ArrowUpRight
+            className="h-4 w-4 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            strokeWidth={2.5}
+          />
         </div>
-        <div className="mt-0.5 text-[12px] text-ink-muted leading-snug">
-          {detail}
+        <p className="mt-0.5 text-[12px] font-medium text-ink-muted">
+          {subtitle}
+        </p>
+
+        <div className="mt-3 rounded-xl border border-accent/15 bg-accent-softer/50 px-3.5 py-2.5">
+          <div className="mb-1 flex items-center gap-1.5">
+            <Sparkles className="h-3 w-3 text-accent" strokeWidth={2.5} />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
+              RoamIQ summary
+            </span>
+          </div>
+          <p className="text-[14px] leading-[1.5] text-ink">{summary}</p>
         </div>
       </div>
-      <span
-        className={`tabular text-[15px] font-semibold ${tokens.metricText}`}
-      >
-        {metric}
-      </span>
+    </button>
+  );
+}
+
+// Mirrors today/page.tsx CompactSignalCard
+function PreviewCompactCard({
+  tone,
+  kicker,
+  metric,
+  title,
+  subtitle,
+}: {
+  tone: PreviewTone;
+  kicker: string;
+  metric: string;
+  title: string;
+  subtitle: string;
+}) {
+  const tokens = PREVIEW_TONE_TOKENS[tone];
+
+  return (
+    <div className="flex w-full flex-col rounded-2xl border border-line bg-surface card-shadow px-4 py-3.5 text-left">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`inline-block h-1.5 w-1.5 rounded-full ${tokens.dot}`}
+          />
+          <span
+            className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${tokens.text}`}
+          >
+            {kicker}
+          </span>
+        </div>
+        <span className={`tabular text-[14px] font-semibold ${tokens.text}`}>
+          {metric}
+        </span>
+      </div>
+      <div className="mt-1.5 text-[14px] font-semibold text-ink leading-tight">
+        {title}
+      </div>
+      <div className="mt-0.5 text-[12px] text-ink-muted leading-snug">
+        {subtitle}
+      </div>
     </div>
   );
 }
 
-function TrySuggestion({ text }: { text: string }) {
-  return (
-    <div className="group flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-surface-muted/40 px-3 py-2 text-[12.5px] text-ink-muted">
-      <span>&ldquo;{text}&rdquo;</span>
-      <ArrowUpRight
-        className="h-3.5 w-3.5 shrink-0 text-ink-subtle"
-        strokeWidth={2.25}
-      />
-    </div>
-  );
+function formatLakh(amount: number): string {
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(2)} Lakh`;
+  if (amount >= 1000) return `₹${(amount / 1000).toFixed(0)}K`;
+  return `₹${amount}`;
 }
 
 // ────────────────────────────────────────────────────────────
@@ -1211,13 +1212,13 @@ function StepHeading({
 }) {
   return (
     <div className="shimmer-in">
-      <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
+      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
         {eyebrow}
       </div>
-      <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-ink">
+      <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink">
         {title}
       </h2>
-      <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-muted">
+      <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
         {subtitle}
       </p>
     </div>

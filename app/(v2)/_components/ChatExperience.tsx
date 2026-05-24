@@ -31,6 +31,7 @@ import {
   ThumbsDown,
   CalendarClock,
   Info,
+  X,
 } from "lucide-react";
 import {
   initialResponse,
@@ -78,7 +79,15 @@ const SUGGESTIONS_DAY1 = [
 
 // ─── Main export ─────────────────────────────────────────
 
-export default function ChatExperience({ mode }: { mode: ChatMode }) {
+export default function ChatExperience({
+  mode,
+  initialQuery,
+  onClose,
+}: {
+  mode: ChatMode;
+  initialQuery?: string;
+  onClose?: () => void;
+}) {
   return (
     <Suspense
       fallback={
@@ -87,15 +96,23 @@ export default function ChatExperience({ mode }: { mode: ChatMode }) {
         </div>
       }
     >
-      <ChatInner mode={mode} />
+      <ChatInner mode={mode} initialQuery={initialQuery} onClose={onClose} />
     </Suspense>
   );
 }
 
-function ChatInner({ mode }: { mode: ChatMode }) {
+function ChatInner({
+  mode,
+  initialQuery,
+  onClose,
+}: {
+  mode: ChatMode;
+  initialQuery?: string;
+  onClose?: () => void;
+}) {
   const router = useRouter();
   const params = useSearchParams();
-  const initialQ = params.get("q") ?? "";
+  const initialQ = initialQuery ?? params.get("q") ?? "";
 
   const [turns, setTurns] = useState<Turn[]>(() => {
     const q = initialQ.trim();
@@ -111,10 +128,11 @@ function ChatInner({ mode }: { mode: ChatMode }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (initialQuery !== undefined) return;
     if (initialQ.trim().length > 0) {
       router.replace(mode === "day1" ? "/chat-day1" : "/chat-day15");
     }
-  }, [initialQ, router, mode]);
+  }, [initialQ, router, mode, initialQuery]);
 
   // Latest AI turn — used for sticky draft CTA and ongoing investigation context
   const latestAi = useMemo(() => {
@@ -193,7 +211,7 @@ function ChatInner({ mode }: { mode: ChatMode }) {
 
   return (
     <div className="flex h-full flex-col">
-      <ChatTopBar mode={mode} />
+      {onClose ? <PanelCloseHeader onClose={onClose} /> : <ChatTopBar mode={mode} />}
 
       {view === "brief" && latestAi ? (
         <BriefView
@@ -215,6 +233,7 @@ function ChatInner({ mode }: { mode: ChatMode }) {
                   mode={mode}
                   onPick={sendFreeform}
                   suggestions={mode === "day1" ? SUGGESTIONS_DAY1 : SUGGESTIONS_DAY15}
+                  compact={onClose !== undefined}
                 />
               )}
 
@@ -256,6 +275,26 @@ function ChatInner({ mode }: { mode: ChatMode }) {
           />
         </>
       )}
+    </div>
+  );
+}
+
+// ─── Panel mode header (close only, blends with dashboard) ───
+
+function PanelCloseHeader({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="shrink-0 flex items-center justify-between border-b border-line px-5 py-3.5">
+      <span className="font-semibold tracking-tight text-ink text-[14px]">
+        Copilot
+      </span>
+      <button
+        type="button"
+        onClick={onClose}
+        className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+        aria-label="Close"
+      >
+        <X className="h-4 w-4" strokeWidth={2.25} />
+      </button>
     </div>
   );
 }
@@ -313,16 +352,45 @@ function EmptyState({
   mode,
   onPick,
   suggestions,
+  compact,
 }: {
   mode: ChatMode;
   onPick: (q: string) => void;
   suggestions: string[];
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="shimmer-in">
+        <h3 className="text-[15px] font-semibold text-ink">Try asking</h3>
+        <p className="mt-1 text-[12.5px] text-ink-muted">
+          Plain English. Numbers, comparisons, anything across your outlets.
+        </p>
+        <div className="mt-4 space-y-2">
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onPick(s)}
+              className="group flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2.5 text-left text-[14px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
+            >
+              <span>{s}</span>
+              <ArrowUpRight
+                className="h-3.5 w-3.5 shrink-0 text-ink-subtle transition-all group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                strokeWidth={2.25}
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="shimmer-in">
       <div className="flex items-start gap-3">
-        <span className="ai-gradient mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg">
-          <Sparkles className="h-4 w-4 text-white" strokeWidth={2.5} />
+        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-surface">
+          <Sparkles className="h-4 w-4 text-accent" strokeWidth={2.5} />
         </span>
         <div>
           <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
@@ -433,8 +501,8 @@ function AiTurnView({
 
   return (
     <div className="mb-8 flex items-start gap-3 shimmer-in">
-      <span className="ai-gradient mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md">
-        <Sparkles className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line bg-surface">
+        <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-muted">

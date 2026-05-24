@@ -1,16 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MessageCircle, Sparkles } from "lucide-react";
+import { useChatPanel } from "./chat-panel-context";
 
 export function AskRoamIQFab() {
   const pathname = usePathname();
+  const { openChat, isOpen } = useChatPanel();
   if (pathname?.startsWith("/chat")) return null;
+  if (isOpen) return null;
 
   return (
-    <Link
-      href="/chat-day15"
+    <button
+      type="button"
+      onClick={() => openChat()}
       aria-label="Ask RoamIQ"
       className="group fixed bottom-7 right-7 z-30 flex items-center gap-2.5 rounded-full bg-accent pl-4 pr-5 py-3.5 text-white shadow-[0_12px_32px_rgba(59,130,246,0.4)] transition-all hover:bg-accent-hover hover:scale-105 hover:shadow-[0_16px_44px_rgba(59,130,246,0.5)]"
     >
@@ -29,6 +32,6 @@ export function AskRoamIQFab() {
         className="h-4 w-4 text-white/80 transition-transform group-hover:translate-x-0.5"
         strokeWidth={2.25}
       />
-    </Link>
+    </button>
   );
 }
