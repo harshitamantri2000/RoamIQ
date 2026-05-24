@@ -49,6 +49,13 @@ export type Brief = {
   attachmentSummary: string;
 };
 
+export type Day1Framing = {
+  answer: string;
+  spokenSummary: string;
+  confidence: Confidence;
+  caveat: string;
+};
+
 export type Investigation = {
   id: string;
   answer: string;
@@ -64,6 +71,8 @@ export type Investigation = {
   preventiveActions: string[];
   relatedQuestions: string[];
   brief: Brief;
+  recurringFlag?: string;
+  day1: Day1Framing;
 };
 
 export const INVESTIGATIONS: Record<string, Investigation> = {
@@ -260,6 +269,16 @@ Harshita`,
       checkpoint: "RoamIQ will check Tuesday whether SLA dropped below 35 min",
       attachmentSummary: "5 chain steps · 17 reviews · POS, Swiggy, Roster",
     },
+    recurringFlag: "Recurring · 3rd time Karan no-showed on a Saturday this quarter",
+    day1: {
+      answer:
+        "Your Swiggy and POS logs show Ahmedabad Satellite had a rough Saturday — sales were 18% below the weekday average and refunds spiked. I'm still learning what's typical for this outlet, so I'm reading from the raw source data here.",
+      spokenSummary:
+        "Saturday at Ahmedabad Satellite looks off — 18% below average. I'm reading from your Swiggy and POS logs, but don't have enough history yet to call it a pattern.",
+      confidence: "medium",
+      caveat:
+        "I've only seen 2 days of your data. The numbers are real, but I can't yet tell what's normal for your weekend at this outlet.",
+    },
   },
   refunds: {
     id: "refunds",
@@ -389,6 +408,16 @@ Harshita`,
       checkpoint: "RoamIQ will alert if refund rate hits 5%",
       attachmentSummary: "5 chain steps · 11 refund tickets · Swiggy, Reviews",
     },
+    recurringFlag: "Trend · 6-week steady climb on Swiggy delivery time",
+    day1: {
+      answer:
+        "Looking at this week's Swiggy data, Vadodara and Pune Kothrud both have longer delivery times than your other 10 outlets, and 6 refunds cite cold food. I don't have enough history yet to call this a trend — just what the raw logs show.",
+      spokenSummary:
+        "Two outlets show similar refund patterns this week — delivery delays and cold-food complaints. Too early to confirm a trend.",
+      confidence: "low",
+      caveat:
+        "Refund tickets only go back 1 week in my window. I can see the spike but can't compare to your normal baseline yet.",
+    },
   },
   paneer: {
     id: "paneer",
@@ -497,6 +526,16 @@ Thanks,
 Harshita`,
       checkpoint: "RoamIQ will track promo adoption and inventory daily",
       attachmentSummary: "5 chain steps · 2,894 orders · POS, Swiggy",
+    },
+    recurringFlag: "Outlier · 2.7× your menu's average repeat rate",
+    day1: {
+      answer:
+        "Your POS shows paneer wrap orders are up 22% this week vs last week. Swiggy logs confirm a Gujarat homepage feature went live Monday morning. I can see the lift but haven't tracked your menu long enough to compare it to your other top sellers.",
+      spokenSummary:
+        "Paneer wrap is up 22% this week. Your Swiggy feature went live Monday — that's the most likely driver.",
+      confidence: "medium",
+      caveat:
+        "I've seen 2 days of menu data. I can tell you what jumped, but I can't yet tell you if 22% is unusual for this item or routine.",
     },
   },
 };

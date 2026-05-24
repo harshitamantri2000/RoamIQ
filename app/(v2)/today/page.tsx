@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   TrendingUp,
@@ -10,7 +9,6 @@ import {
   Pause,
   Mail,
   Check,
-  MessageCircle,
   ExternalLink,
   Megaphone,
   RotateCcw,
@@ -22,6 +20,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   OUTLETS,
   totalToday,
+  totalTarget,
   totalYesterday,
   totalSameDayLastWeek,
   outletsByStatus,
@@ -49,6 +48,14 @@ export default function TodayPage() {
     };
   }, []);
 
+  const vsTarget = useMemo(() => {
+    const pct = (totalToday / totalTarget) * 100;
+    return {
+      value: pct,
+      label: `${pct.toFixed(0)}%`,
+    };
+  }, []);
+
   const topMovers = useMemo(() => {
     return [...OUTLETS]
       .map((o) => ({
@@ -63,11 +70,11 @@ export default function TodayPage() {
   }, []);
 
   const askChat = (q: string) =>
-    router.push(`/chat?q=${encodeURIComponent(q)}`);
+    router.push(`/chat-day15?q=${encodeURIComponent(q)}`);
 
   return (
     <div className="mx-auto w-full max-w-[1080px] px-10 py-8">
-      <GreetingRow onAsk={askChat} />
+      <GreetingRow />
 
       <section className="mt-7">
         <HeroSignalCard config={CRITICAL_SIGNAL} onAsk={askChat} />
@@ -81,7 +88,11 @@ export default function TodayPage() {
       </section>
 
       <section className="mt-7">
-        <NumbersStrip vsLastWeek={vsLastWeek} vsYesterday={vsYesterday} />
+        <NumbersStrip
+          vsLastWeek={vsLastWeek}
+          vsYesterday={vsYesterday}
+          vsTarget={vsTarget}
+        />
       </section>
 
       <section className="mt-7">
@@ -99,7 +110,7 @@ export default function TodayPage() {
 
 // ─── Greeting row ────────────────────────────────────────
 
-function GreetingRow({ onAsk }: { onAsk: (q: string) => void }) {
+function GreetingRow() {
   const critical = outletsByStatus("critical").length;
   const watch = outletsByStatus("watch").length;
   const healthy = outletsByStatus("healthy").length;
@@ -139,7 +150,7 @@ function GreetingRow({ onAsk }: { onAsk: (q: string) => void }) {
         </div>
       </div>
 
-      <BriefPlayer onAsk={onAsk} />
+      <BriefPlayer />
     </div>
   );
 }
@@ -157,10 +168,10 @@ const BRIEF_PHRASES = [
 
 const PLAYBACK_MS = 8000; // 8 sec demo (45 sec implied)
 
-function BriefPlayer({ onAsk }: { onAsk: (q: string) => void }) {
+function BriefPlayer() {
   const [state, setState] = useState<PlayState>("idle");
   const [progress, setProgress] = useState(0);
-  const [feedback, setFeedback] = useState<"pending" | "yes" | "no">("pending");
+  const feedback = useAIFeedback("brief-player");
   const tickerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -258,7 +269,7 @@ function BriefPlayer({ onAsk }: { onAsk: (q: string) => void }) {
             onClick={() => {
               setState("idle");
               setProgress(0);
-              setFeedback("pending");
+              feedback.reset();
             }}
             className="shrink-0 self-start text-[11px] text-ink-subtle transition-colors hover:text-ink"
             aria-label="Stop"
@@ -273,86 +284,226 @@ function BriefPlayer({ onAsk }: { onAsk: (q: string) => void }) {
   // done
   return (
     <div className="w-[340px] rounded-xl border border-line bg-surface px-3.5 py-3 shimmer-in">
-      <div className="flex items-center gap-2">
-        <Check className="h-3.5 w-3.5 text-positive" strokeWidth={2.5} />
-        <span className="text-[11.5px] font-semibold text-ink">
-          Brief done. Did that help?
-        </span>
+      <div className="flex items-center justify-between gap-2 text-[10.5px] text-ink-subtle">
+        <div className="flex items-center gap-1.5">
+          <Check className="h-3.5 w-3.5 text-ink-muted" strokeWidth={2.5} />
+          <span className="text-[11.5px] font-semibold text-ink">
+            Brief done.
+          </span>
+        </div>
+        <AIFeedbackRow prompt="Did that help?" api={feedback} />
       </div>
-      <div className="mt-2.5 flex items-center gap-2">
-        <FeedbackChip
-          active={feedback === "yes"}
-          mode="up"
-          onClick={() => setFeedback("yes")}
-          label="Yes"
-        />
-        <FeedbackChip
-          active={feedback === "no"}
-          mode="down"
-          onClick={() => setFeedback("no")}
-          label="Not really"
-        />
+
+      <AIFeedbackPanel
+        suggestions={[
+          "Too long for the morning — cut it shorter",
+          "Missed the urgent stuff first",
+          "Wrong outlets — focus on Mumbai team next time",
+        ]}
+        placeholder="What should the brief have said?"
+        api={feedback}
+      />
+
+      <div className="mt-2 flex items-center justify-end">
         <button
           type="button"
-          onClick={() => onAsk("Tell me more about my morning brief")}
-          className="ml-auto flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink transition-all hover:border-accent/30 hover:bg-accent-softer hover:text-accent-ink"
+          onClick={() => {
+            setState("idle");
+            setProgress(0);
+            feedback.reset();
+          }}
+          className="flex items-center gap-1 text-[11px] text-ink-subtle transition-colors hover:text-ink"
         >
-          <MessageCircle className="h-3 w-3" strokeWidth={2.25} />
-          <span>Ask follow-up</span>
+          <RotateCcw className="h-3 w-3" strokeWidth={2.25} />
+          <span>Replay</span>
         </button>
       </div>
-      {feedback !== "pending" && (
-        <div className="mt-2 flex items-center gap-2 text-[11px] text-ink-muted shimmer-in">
-          {feedback === "yes" ? (
-            <span>Got it — I&rsquo;ll keep this style.</span>
-          ) : (
-            <span>Got it — I&rsquo;ll trim it next time.</span>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setState("idle");
-              setProgress(0);
-              setFeedback("pending");
-            }}
-            className="ml-auto flex items-center gap-1 text-[11px] text-ink-subtle transition-colors hover:text-ink"
-          >
-            <RotateCcw className="h-3 w-3" strokeWidth={2.25} />
-            <span>Replay</span>
-          </button>
-        </div>
+    </div>
+  );
+}
+
+// ─── AI feedback (reusable, used wherever we collect AI feedback) ─
+
+type AIFeedbackData = {
+  source: string;
+  thumbs: "yes" | "no";
+  note?: string;
+  ts: number;
+};
+
+function persistFeedback(data: AIFeedbackData) {
+  if (typeof window === "undefined") return;
+  try {
+    const key = "roamiq-ai-feedback";
+    const existing = JSON.parse(localStorage.getItem(key) || "[]");
+    existing.push(data);
+    localStorage.setItem(key, JSON.stringify(existing));
+  } catch {
+    // ignore — feedback collection is best-effort
+  }
+}
+
+function useAIFeedback(source: string) {
+  const [thumbs, setThumbs] = useState<"none" | "yes" | "no">("none");
+  const [submitted, setSubmitted] = useState(false);
+  const [note, setNote] = useState("");
+
+  const reset = () => {
+    setThumbs("none");
+    setSubmitted(false);
+    setNote("");
+  };
+
+  const saveYes = () => {
+    setThumbs("yes");
+    setSubmitted(true);
+    persistFeedback({ source, thumbs: "yes", ts: Date.now() });
+  };
+
+  const openNo = () => {
+    setThumbs("no");
+  };
+
+  const saveNote = () => {
+    const trimmed = note.trim();
+    if (!trimmed) return;
+    setSubmitted(true);
+    persistFeedback({ source, thumbs: "no", note: trimmed, ts: Date.now() });
+  };
+
+  return {
+    thumbs,
+    submitted,
+    note,
+    setNote,
+    reset,
+    saveYes,
+    openNo,
+    saveNote,
+  };
+}
+
+function AIFeedbackRow({
+  prompt,
+  api,
+}: {
+  prompt: string;
+  api: ReturnType<typeof useAIFeedback>;
+}) {
+  const { thumbs, submitted, saveYes, openNo, reset } = api;
+
+  if (thumbs === "none") {
+    return (
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <span>{prompt}</span>
+        <button
+          type="button"
+          onClick={saveYes}
+          className="ml-1 flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+        >
+          <ThumbsUp className="h-3 w-3" strokeWidth={2.5} />
+          <span>Yes</span>
+        </button>
+        <button
+          type="button"
+          onClick={openNo}
+          className="flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+        >
+          <ThumbsDown className="h-3 w-3" strokeWidth={2.5} />
+          <span>Not really</span>
+        </button>
+      </div>
+    );
+  }
+
+  const message =
+    thumbs === "yes"
+      ? "Saved — thanks."
+      : submitted
+      ? "Saved your note — thanks."
+      : "Got it — help me tune it below.";
+
+  const showUndo = thumbs === "no" && !submitted;
+
+  return (
+    <div className="flex items-center gap-1.5 shimmer-in">
+      <Check className="h-3 w-3 text-ink-muted" strokeWidth={2.5} />
+      <span>{message}</span>
+      {showUndo && (
+        <button
+          type="button"
+          onClick={reset}
+          className="ml-1 underline-offset-2 text-ink-subtle transition-colors hover:text-ink hover:underline"
+        >
+          Undo
+        </button>
       )}
     </div>
   );
 }
 
-function FeedbackChip({
-  active,
-  mode,
-  onClick,
-  label,
+function AIFeedbackPanel({
+  suggestions,
+  placeholder = "Add your own note (this trains your RoamIQ)",
+  api,
 }: {
-  active: boolean;
-  mode: "up" | "down";
-  onClick: () => void;
-  label: string;
+  suggestions: string[];
+  placeholder?: string;
+  api: ReturnType<typeof useAIFeedback>;
 }) {
-  const Icon = mode === "up" ? ThumbsUp : ThumbsDown;
+  const { thumbs, submitted, note, setNote, saveNote } = api;
+
+  if (thumbs !== "no" || submitted) return null;
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11.5px] font-medium transition-all ${
-        active
-          ? mode === "up"
-            ? "border-positive/40 bg-positive-soft text-positive"
-            : "border-warning/40 bg-warning-soft text-warning"
-          : "border-line bg-surface text-ink-muted hover:border-accent/30 hover:text-ink"
-      }`}
-    >
-      <Icon className="h-3 w-3" strokeWidth={2.5} />
-      <span>{label}</span>
-    </button>
+    <div className="mt-2 rounded-lg border border-line bg-surface-muted/40 p-3 shimmer-in">
+      <div className="text-[11px] font-medium text-ink mb-2">
+        What can I improve? I&rsquo;ll use this next time.
+      </div>
+
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {suggestions.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setNote(s)}
+            className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-2.5 border-t border-line/60 pt-2.5">
+        <div className="text-[10.5px] text-ink-subtle mb-1.5">
+          Or write your own — pick a chip above to start.
+        </div>
+        <div className="flex items-end gap-2">
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                saveNote();
+              }
+            }}
+            placeholder={placeholder}
+            rows={2}
+            className="flex-1 rounded-md border border-line bg-surface px-2.5 py-2 text-[12px] text-ink placeholder:text-ink-subtle resize-none focus:outline-none focus:border-accent/40 focus:shadow-[0_0_0_3px_rgba(59,130,246,0.08)]"
+          />
+          <button
+            type="button"
+            onClick={saveNote}
+            disabled={!note.trim()}
+            className="shrink-0 flex items-center gap-1 rounded-md bg-accent px-3 py-2 text-[11.5px] font-semibold text-white shadow-sm transition-all hover:bg-accent-hover disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed disabled:shadow-none"
+          >
+            <span>Save</span>
+            <Check className="h-3 w-3" strokeWidth={2.5} />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -557,19 +708,8 @@ function HeroSignalCard({
   onAsk: (q: string) => void;
 }) {
   const [whyOpen, setWhyOpen] = useState(false);
-  const [feedback, setFeedback] = useState<"pending" | "yes" | "no">("pending");
-  const [note, setNote] = useState("");
+  const feedback = useAIFeedback(`hero-signal:${config.tone}`);
   const tokens = TONE_TOKENS[config.tone];
-
-  const resetFeedback = () => {
-    setFeedback("pending");
-    setNote("");
-  };
-
-  const sendNote = () => {
-    const trimmed = note.trim();
-    if (trimmed) onAsk(trimmed);
-  };
 
   return (
     <div className="relative overflow-hidden rounded-[20px] border border-line bg-surface card-shadow-lg">
@@ -679,55 +819,7 @@ function HeroSignalCard({
             </button>
           </div>
 
-          {feedback === "pending" && (
-            <div className="flex items-center gap-1">
-              <span>{config.feedbackPrompt}</span>
-              <button
-                type="button"
-                onClick={() => setFeedback("yes")}
-                aria-label="Helpful"
-                className="ml-1 grid h-6 w-6 place-items-center rounded text-ink-muted transition-all hover:text-accent hover:bg-accent-softer"
-              >
-                <ThumbsUp className="h-3 w-3" strokeWidth={2.5} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setFeedback("no")}
-                aria-label="Not helpful"
-                className="grid h-6 w-6 place-items-center rounded text-ink-muted transition-all hover:text-accent hover:bg-accent-softer"
-              >
-                <ThumbsDown className="h-3 w-3" strokeWidth={2.5} />
-              </button>
-            </div>
-          )}
-
-          {feedback === "yes" && (
-            <div className="flex items-center gap-1.5 shimmer-in">
-              <Check className="h-3 w-3 text-ink-muted" strokeWidth={2.5} />
-              <span>Thanks — noted.</span>
-              <button
-                type="button"
-                onClick={resetFeedback}
-                className="ml-1 underline-offset-2 text-ink-subtle transition-colors hover:text-ink hover:underline"
-              >
-                Undo
-              </button>
-            </div>
-          )}
-
-          {feedback === "no" && (
-            <div className="flex items-center gap-1.5 shimmer-in">
-              <Check className="h-3 w-3 text-ink-muted" strokeWidth={2.5} />
-              <span>Got it — help me tune it below.</span>
-              <button
-                type="button"
-                onClick={resetFeedback}
-                className="ml-1 underline-offset-2 text-ink-subtle transition-colors hover:text-ink hover:underline"
-              >
-                Undo
-              </button>
-            </div>
-          )}
+          <AIFeedbackRow prompt={config.feedbackPrompt} api={feedback} />
         </div>
 
         {whyOpen && (
@@ -766,60 +858,10 @@ function HeroSignalCard({
           </div>
         )}
 
-        {feedback === "no" && (
-          <div className="mt-2 rounded-lg border border-line bg-surface-muted/40 p-3 shimmer-in">
-            <div className="text-[11px] font-medium text-ink mb-2">
-              What didn&rsquo;t land?
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {config.feedbackFollowUps.map((f) => (
-                <button
-                  key={f.label}
-                  type="button"
-                  onClick={() => onAsk(f.query)}
-                  className="group flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
-                >
-                  <span>{f.label}</span>
-                  <ArrowUpRight
-                    className="h-3 w-3 text-ink-subtle transition-all group-hover:text-accent"
-                    strokeWidth={2.25}
-                  />
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-2.5 border-t border-line/60 pt-2.5">
-              <div className="text-[10.5px] text-ink-subtle mb-1.5">
-                Or add a suggestion in your own words:
-              </div>
-              <div className="flex items-end gap-2">
-                <textarea
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault();
-                      sendNote();
-                    }
-                  }}
-                  placeholder="e.g. show me more outlets like Ahmedabad before the weekend"
-                  rows={2}
-                  className="flex-1 rounded-md border border-line bg-surface px-2.5 py-2 text-[12px] text-ink placeholder:text-ink-subtle resize-none focus:outline-none focus:border-accent/40 focus:shadow-[0_0_0_3px_rgba(59,130,246,0.08)]"
-                />
-                <button
-                  type="button"
-                  onClick={sendNote}
-                  disabled={!note.trim()}
-                  className="shrink-0 flex items-center gap-1 rounded-md bg-accent px-3 py-2 text-[11.5px] font-semibold text-white shadow-sm transition-all hover:bg-accent-hover disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed disabled:shadow-none"
-                >
-                  <span>Send</span>
-                  <ArrowUpRight className="h-3 w-3" strokeWidth={2.5} />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <AIFeedbackPanel
+          suggestions={config.feedbackSuggestions}
+          api={feedback}
+        />
       </div>
     </div>
   );
@@ -885,13 +927,18 @@ const SPARKLINE_DAYS = [
 function NumbersStrip({
   vsLastWeek,
   vsYesterday,
+  vsTarget,
 }: {
   vsLastWeek: { value: number; label: string };
   vsYesterday: { value: number; label: string };
+  vsTarget: { value: number; label: string };
 }) {
+  const targetTone: StatTone =
+    vsTarget.value >= 100 ? "positive" : vsTarget.value >= 90 ? "neutral" : "warning";
+
   return (
     <div className="rounded-[20px] border border-line bg-surface card-shadow px-7 py-6">
-      <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-6 items-end">
+      <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr] gap-6 items-end">
         <div>
           <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             Today so far
@@ -901,7 +948,7 @@ function NumbersStrip({
               {formatRupees(totalToday)}
             </span>
             <span className="tabular text-[12px] text-ink-muted">
-              across 12 outlets
+              of {formatRupees(totalTarget)} target
             </span>
           </div>
           <div className="mt-4">
@@ -914,14 +961,19 @@ function NumbersStrip({
         </div>
 
         <CompactStat
-          label="vs same day last week"
+          label="of target"
+          value={vsTarget.label}
+          tone={targetTone}
+        />
+        <CompactStat
+          label="vs last week"
           value={vsLastWeek.label}
-          positive={vsLastWeek.value >= 0}
+          tone={vsLastWeek.value >= 0 ? "positive" : "warning"}
         />
         <CompactStat
           label="vs yesterday"
           value={vsYesterday.label}
-          positive={vsYesterday.value >= 0}
+          tone={vsYesterday.value >= 0 ? "positive" : "warning"}
         />
       </div>
     </div>
@@ -978,15 +1030,24 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
+type StatTone = "positive" | "warning" | "neutral";
+
 function CompactStat({
   label,
   value,
-  positive,
+  tone,
 }: {
   label: string;
   value: string;
-  positive: boolean;
+  tone: StatTone;
 }) {
+  const valueColor =
+    tone === "positive"
+      ? "text-positive"
+      : tone === "warning"
+      ? "text-warning"
+      : "text-ink";
+
   return (
     <div>
       <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
@@ -994,19 +1055,15 @@ function CompactStat({
       </div>
       <div className="mt-1 flex items-center gap-1">
         <span
-          className={`tabular text-[20px] font-semibold leading-none ${
-            positive ? "text-positive" : "text-warning"
-          }`}
+          className={`tabular text-[20px] font-semibold leading-none ${valueColor}`}
         >
           {value}
         </span>
-        {positive ? (
+        {tone === "positive" && (
           <TrendingUp className="h-3.5 w-3.5 text-positive" strokeWidth={2.5} />
-        ) : (
-          <TrendingDown
-            className="h-3.5 w-3.5 text-warning"
-            strokeWidth={2.5}
-          />
+        )}
+        {tone === "warning" && (
+          <TrendingDown className="h-3.5 w-3.5 text-warning" strokeWidth={2.5} />
         )}
       </div>
     </div>
@@ -1071,16 +1128,17 @@ function TopMovers({
             biggest changes only
           </span>
         </div>
-        <Link
-          href="/outlets"
+        <button
+          type="button"
+          onClick={() => onAsk("Show me performance of all 12 outlets")}
           className="group flex items-center gap-1 text-[11.5px] font-medium text-accent transition-colors hover:text-accent-hover"
         >
-          <span>View all 12</span>
+          <span>Compare all 12</span>
           <ArrowUpRight
             className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
             strokeWidth={2.5}
           />
-        </Link>
+        </button>
       </div>
       <div className="grid grid-cols-6 gap-2.5">
         {items.map(({ outlet, delta }) => (
