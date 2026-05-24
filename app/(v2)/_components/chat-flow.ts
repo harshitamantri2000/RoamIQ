@@ -1,4 +1,18 @@
 import { INVESTIGATIONS, matchInvestigation, type Investigation } from "@/app/_data/investigations";
+import {
+  ALL_SCOPE,
+  detectScope,
+  outletsForScope,
+  rollupForScope,
+  sameScope,
+  scopeLabel,
+  scopeShape,
+  snapshotForScope,
+  type OutletSnapshot,
+  type Scope,
+  type ScopeRollup,
+  type ScopeShape,
+} from "@/app/_data/scope";
 
 export type ChatMode = "day1" | "day15";
 
@@ -11,8 +25,12 @@ export type Intent =
   | "recurring"
   | "preventive"
   | "freeform"
+  | "compare"
+  | "chain-summary"
   | { kind: "act"; optionId: string }
-  | { kind: "correction"; key: string };
+  | { kind: "correction"; key: string }
+  | { kind: "narrow"; outletId: string }
+  | { kind: "set-scope"; scope: Scope };
 
 export type OptionIcon =
   | "search"
@@ -24,7 +42,10 @@ export type OptionIcon =
   | "alert"
   | "mail"
   | "check"
-  | "trend";
+  | "trend"
+  | "scope-narrow"
+  | "scope-widen"
+  | "scope-compare";
 
 export type ConversationOption = {
   label: string;
@@ -34,17 +55,27 @@ export type ConversationOption = {
 
 export type RevealedSection =
   | { kind: "decision-options"; options: Investigation["options"] }
-  | { kind: "act-confirmation"; option: Investigation["options"][number] };
+  | { kind: "act-confirmation"; option: Investigation["options"][number] }
+  | { kind: "comparison"; rows: OutletSnapshot[]; metric: ComparisonMetric }
+  | { kind: "chain-rollup"; rollup: ScopeRollup };
+
+export type ComparisonMetric = "weekend" | "target" | "today";
 
 export type AIResponse = {
-  text: string;              // Short headline (1 sentence)
-  bullets?: string[];        // Scannable supporting facts
+  text: string;
+  bullets?: string[];
   recurringFlag?: string;
   caveat?: string;
-  sourcesLine?: string;      // "POS · Swiggy · Roster" style
+  sourcesLine?: string;
   reveal?: RevealedSection;
   options: ConversationOption[];
   showDraftCTA?: boolean;
+  // Scope this answer was computed against. Pinned at the moment of response so the chip
+  // can show "this answer was about these outlets" even after scope changes later.
+  scope?: Scope;
+  // If this response itself shifts the scope (e.g. compare-Gujarat), set the next scope here.
+  // The caller should commit this to state when rendering the turn.
+  scopeShift?: Scope;
 };
 
 // ─── Corrections ─────────────────────────────────────────
@@ -134,8 +165,6 @@ const CORRECTIONS: Record<string, Correction[]> = {
 // ─── Prose per investigation × intent × mode ─────────────
 
 type Prose = Record<Investigation["id"], Record<ChatMode, string>>;
-
-// Short headlines — bullets come from investigation.impactChain / .businessImpact
 
 const SUMMARY_HEADLINE: Prose = {
   ahmedabad: {
@@ -322,17 +351,6 @@ function preventiveOptions(mode: ChatMode): ConversationOption[] {
   ];
 }
 
-function actionOptions(investigation: Investigation): ConversationOption[] {
-  // Show the 3 decision options + preventive
-  return [
-    ...investigation.options.slice(0, 3).map((opt) => ({
-      icon: "check" as OptionIcon,
-      label: opt.title,
-      intent: { kind: "act" as const, optionId: opt.id },
-    })),
-  ];
-}
-
 function correctionOptions(mode: ChatMode): ConversationOption[] {
   if (mode === "day1") {
     return [
@@ -346,15 +364,114 @@ function correctionOptions(mode: ChatMode): ConversationOption[] {
   ];
 }
 
+// ─── Scope-shift options ─────────────────────────────────
+// What "where could I go from here" looks like depends on the current scope.
+
+function scopeShiftOptions(scope: Scope, investigation: Investigation): ConversationOption[] {
+  const shape = scopeShape(scope);
+  const options: ConversationOption[] = [];
+
+  // From single outlet → offer widening
+  if (shape === "single") {
+    const outlet = outletsForScope(scope)[0];
+    if (outlet) {
+      options.push({
+        icon: "scope-widen",
+        label: `Compare across ${outlet.state}`,
+        intent: { kind: "set-scope", scope: { kind: "state", state: outlet.state } },
+      });
+      options.push({
+        icon: "scope-compare",
+        label: "Compare against all 12",
+        intent: { kind: "set-scope", scope: { kind: "all" } },
+      });
+    }
+  }
+
+  // From compare/group → offer narrowing into the outlier
+  if (shape === "compare" || shape === "group") {
+    const rows = snapshotForScope(scope);
+    const outlier = rows.find((r) => r.status === "critical") ?? rows[0];
+    if (outlier) {
+      options.push({
+        icon: "scope-narrow",
+        label: `Dig into ${outlier.name}`,
+        intent: { kind: "narrow", outletId: outlier.id },
+      });
+    }
+    // Widen if not already at all
+    if (scope.kind !== "all") {
+      options.push({
+        icon: "scope-widen",
+        label: "Widen to all 12 outlets",
+        intent: { kind: "set-scope", scope: { kind: "all" } },
+      });
+    }
+  }
+
+  // From chain → offer narrowing into the critical bucket
+  if (shape === "chain") {
+    options.push({
+      icon: "scope-narrow",
+      label: "Show me critical outlets",
+      intent: { kind: "set-scope", scope: { kind: "status", status: "critical" } },
+    });
+    options.push({
+      icon: "scope-narrow",
+      label: "Show me watch outlets",
+      intent: { kind: "set-scope", scope: { kind: "status", status: "watch" } },
+    });
+  }
+
+  // Silence unused-investigation warning until we add per-topic options
+  void investigation;
+  return options;
+}
+
 // ─── Response generator ──────────────────────────────────
 
 export function initialResponse(
   query: string,
-  mode: ChatMode
-): { investigation: Investigation; response: AIResponse } {
+  mode: ChatMode,
+  startingScope: Scope = ALL_SCOPE
+): { investigation: Investigation; response: AIResponse; scope: Scope } {
+  const detected = detectScope(query);
+  const scope = detected ?? startingScope;
+
+  // If the query is general (chain-level) and not topic-specific, return chain summary.
+  if (isChainQuery(query) && scope.kind === "all") {
+    const investigation = matchInvestigation(query);
+    const response = chainSummaryResponse(scope, mode);
+    return { investigation, response, scope };
+  }
+
+  // If scope is multi-outlet without a single specific topic match, return comparison.
   const investigation = matchInvestigation(query);
-  const response = respondTo(investigation, "summary", mode);
-  return { investigation, response };
+  const shape = scopeShape(scope);
+
+  // For multi-outlet scopes when the query is a comparison ask
+  if ((shape === "compare" || shape === "group") && isCompareQuery(query)) {
+    const response = comparisonResponse(scope, investigation, mode);
+    return { investigation, response, scope };
+  }
+
+  // Default: topic-driven summary, with scope attached
+  const response = { ...respondTo(investigation, "summary", mode, scope) };
+  return { investigation, response, scope };
+}
+
+function isChainQuery(q: string): boolean {
+  const t = q.toLowerCase();
+  return /how.{0,10}(is|are|did).{0,15}(chain|business|outlets|today|monday|weekend|going)/.test(
+    t
+  ) || /chain.?wide|across.{0,10}chain|overall|all\s+(12\s+)?outlets/.test(t);
+}
+
+function isCompareQuery(q: string): boolean {
+  const t = q.toLowerCase();
+  return /compare|comparison|across|vs|versus|side.?by.?side|which.{0,10}outlet|ranked?/.test(
+    t
+  );
 }
 
 function matchCorrection(text: string, invId: string): string | null {
@@ -401,34 +518,65 @@ function matchCorrection(text: string, invId: string): string | null {
 export function matchUserInput(
   text: string,
   activeInv: Investigation | null,
-  mode: ChatMode
-): { investigation: Investigation; response: AIResponse } {
-  // First, if there's an active investigation, see if this is a correction to it
+  mode: ChatMode,
+  currentScope: Scope
+): { investigation: Investigation; response: AIResponse; scope: Scope } {
+  // 1. Correction to current investigation?
   if (activeInv) {
     const key = matchCorrection(text, activeInv.id);
     if (key) {
       return {
         investigation: activeInv,
-        response: respondTo(
-          activeInv,
-          { kind: "correction", key },
-          mode
-        ),
+        response: respondTo(activeInv, { kind: "correction", key }, mode, currentScope),
+        scope: currentScope,
       };
     }
   }
-  // Otherwise, treat as a new investigation query
-  const inv = matchInvestigation(text);
-  return { investigation: inv, response: respondTo(inv, "summary", mode) };
+
+  // 2. Did the user shift scope?
+  const detected = detectScope(text);
+  const nextScope = detected ?? currentScope;
+  const scopeChanged = !sameScope(nextScope, currentScope);
+
+  // 3. Chain summary?
+  if (isChainQuery(text) && nextScope.kind === "all") {
+    const investigation = matchInvestigation(text);
+    return {
+      investigation,
+      response: chainSummaryResponse(nextScope, mode),
+      scope: nextScope,
+    };
+  }
+
+  // 4. Compare query at a multi-outlet scope?
+  const shape = scopeShape(nextScope);
+  if ((shape === "compare" || shape === "group") && (isCompareQuery(text) || scopeChanged)) {
+    const investigation = matchInvestigation(text);
+    return {
+      investigation,
+      response: comparisonResponse(nextScope, investigation, mode),
+      scope: nextScope,
+    };
+  }
+
+  // 5. Topic-driven
+  const investigation = matchInvestigation(text);
+  return {
+    investigation,
+    response: respondTo(investigation, "summary", mode, nextScope),
+    scope: nextScope,
+  };
 }
 
 export function respondTo(
   investigation: Investigation,
   intent: Intent,
-  mode: ChatMode
+  mode: ChatMode,
+  scope: Scope = ALL_SCOPE
 ): AIResponse {
   const inv = investigation;
   const invId = inv.id;
+  const baseScope = scope;
 
   if (intent === "summary") {
     const text = SUMMARY_HEADLINE[invId as keyof typeof SUMMARY_HEADLINE][mode];
@@ -441,7 +589,11 @@ export function respondTo(
       recurringFlag: mode === "day15" ? inv.recurringFlag : undefined,
       caveat: mode === "day1" ? inv.day1.caveat : undefined,
       sourcesLine: inv.sourcesNote,
-      options: summaryOptions(mode),
+      options: [
+        ...summaryOptions(mode),
+        ...scopeShiftOptions(baseScope, inv),
+      ],
+      scope: baseScope,
     };
   }
 
@@ -456,6 +608,7 @@ export function respondTo(
       sourcesLine: inv.sourcesNote,
       options: whyOptions(mode),
       showDraftCTA: mode === "day15",
+      scope: baseScope,
     };
   }
 
@@ -467,6 +620,7 @@ export function respondTo(
       sourcesLine: inv.sourcesNote,
       options: impactOptions(mode),
       showDraftCTA: mode === "day15",
+      scope: baseScope,
     };
   }
 
@@ -475,6 +629,7 @@ export function respondTo(
       text: SOURCES_PROSE[invId as keyof typeof SOURCES_PROSE][mode],
       sourcesLine: `Sources · ${inv.sourcesNote}`,
       options: sourcesOptions(mode),
+      scope: baseScope,
     };
   }
 
@@ -483,6 +638,7 @@ export function respondTo(
       text: RECURRING_PROSE[invId as keyof typeof RECURRING_PROSE][mode],
       options: recurringOptions(),
       showDraftCTA: mode === "day15",
+      scope: baseScope,
     };
   }
 
@@ -491,6 +647,7 @@ export function respondTo(
       text: PREVENTIVE_PROSE[invId as keyof typeof PREVENTIVE_PROSE][mode],
       options: preventiveOptions(mode),
       showDraftCTA: mode === "day15",
+      scope: baseScope,
     };
   }
 
@@ -506,7 +663,16 @@ export function respondTo(
         { icon: "shield", label: "Preventive plans going forward", intent: "preventive" },
       ],
       showDraftCTA: true,
+      scope: baseScope,
     };
+  }
+
+  if (intent === "compare") {
+    return comparisonResponse(baseScope, inv, mode);
+  }
+
+  if (intent === "chain-summary") {
+    return chainSummaryResponse(baseScope, mode);
   }
 
   if (typeof intent === "object" && intent.kind === "act") {
@@ -514,7 +680,8 @@ export function respondTo(
     if (!opt) {
       return {
         text: "I couldn't find that option — try one of these.",
-        options: actionOptions(inv),
+        options: [],
+        scope: baseScope,
       };
     }
     const text =
@@ -528,6 +695,7 @@ export function respondTo(
         { icon: "shield", label: "Preventive plans going forward", intent: "preventive" },
       ],
       showDraftCTA: true,
+      scope: baseScope,
     };
   }
 
@@ -537,6 +705,7 @@ export function respondTo(
       return {
         text: "Got it — what would you like to look at instead?",
         options: summaryOptions(mode),
+        scope: baseScope,
       };
     }
     return {
@@ -544,13 +713,205 @@ export function respondTo(
       bullets: correction.preventiveBullets,
       options: correctionOptions(mode),
       showDraftCTA: mode === "day15",
+      scope: baseScope,
     };
+  }
+
+  if (typeof intent === "object" && intent.kind === "narrow") {
+    // Caller should also commit the scope change. We surface scopeShift so the UI can react.
+    const newScope: Scope = { kind: "outlets", outletIds: [intent.outletId] };
+    // Pick the most relevant investigation for that outlet
+    const investigationForOutlet = investigationForOutletId(intent.outletId) ?? inv;
+    return {
+      ...respondTo(investigationForOutlet, "summary", mode, newScope),
+      scopeShift: newScope,
+    };
+  }
+
+  if (typeof intent === "object" && intent.kind === "set-scope") {
+    const newScope = intent.scope;
+    const shape = scopeShape(newScope);
+    if (shape === "chain") {
+      return { ...chainSummaryResponse(newScope, mode), scopeShift: newScope };
+    }
+    if (shape === "compare" || shape === "group") {
+      return { ...comparisonResponse(newScope, inv, mode), scopeShift: newScope };
+    }
+    // single outlet — resolve regardless of scope.kind (e.g. status=critical → 1 outlet)
+    const onlyOutlet = outletsForScope(newScope)[0];
+    if (onlyOutlet) {
+      const investigationForOutlet =
+        investigationForOutletId(onlyOutlet.id) ?? inv;
+      return {
+        ...respondTo(investigationForOutlet, "summary", mode, newScope),
+        scopeShift: newScope,
+      };
+    }
+    return { ...respondTo(inv, "summary", mode, newScope), scopeShift: newScope };
   }
 
   return {
     text: "Not sure how to answer that yet — try one of these:",
     options: summaryOptions(mode),
+    scope: baseScope,
   };
 }
 
+// Pick the most likely investigation for an outlet (so "dig into Pune Kothrud" lands on refunds).
+export function investigationForOutletId(outletId: string): Investigation | null {
+  if (outletId === "ahmedabad-satellite") return INVESTIGATIONS.ahmedabad;
+  if (outletId === "vadodara-alkapuri" || outletId === "pune-kothrud")
+    return INVESTIGATIONS.refunds;
+  if (outletId === "ahmedabad-bodakdev" || outletId === "surat-vesu")
+    return INVESTIGATIONS.paneer;
+  return null;
+}
+
+// ─── Comparison + chain summary response builders ────────
+
+function comparisonResponse(
+  scope: Scope,
+  investigation: Investigation,
+  mode: ChatMode
+): AIResponse {
+  const rows = snapshotForScope(scope);
+  const outliers = rows.filter((r) => r.status !== "healthy");
+  const label = scopeLabel(scope);
+
+  let text: string;
+  if (rows.length === 0) {
+    text = `No outlets match that scope.`;
+  } else if (outliers.length === 0) {
+    text = `Across ${label}, all ${rows.length} outlets are healthy this weekend.`;
+  } else if (outliers.length === 1) {
+    const o = outliers[0];
+    text = `Across ${label}, ${o.name} is the one that needs you${
+      o.weekendDelta < 0 ? ` — down ${Math.abs(o.weekendDelta)}% this weekend` : ""
+    }. The other ${rows.length - 1} held steady.`;
+  } else {
+    const worst = outliers.reduce((a, b) =>
+      a.weekendDelta < b.weekendDelta ? a : b
+    );
+    text = `Across ${label}, ${outliers.length} outlets need attention. ${worst.name} is the worst — ${
+      worst.weekendDelta < 0
+        ? `${Math.abs(worst.weekendDelta)}% down`
+        : `${worst.weekendDelta}% off pattern`
+    }.`;
+  }
+
+  // Day-1 caveat for unfamiliar comparisons
+  const caveat =
+    mode === "day1"
+      ? "I'm comparing this week's numbers without a long baseline yet. Use this as a snapshot, not a trend."
+      : undefined;
+
+  const options: ConversationOption[] = [];
+
+  // Suggest digging into top outlier
+  if (outliers.length > 0) {
+    const top = outliers[0];
+    options.push({
+      icon: "scope-narrow",
+      label: `Dig into ${top.name}`,
+      intent: { kind: "narrow", outletId: top.id },
+    });
+  }
+
+  // Widen / narrow
+  if (scope.kind !== "all") {
+    options.push({
+      icon: "scope-widen",
+      label: "Widen to all 12 outlets",
+      intent: { kind: "set-scope", scope: { kind: "all" } },
+    });
+  }
+
+  // Allow joint brief if multiple watch/critical outlets
+  if (outliers.length >= 2 && mode === "day15") {
+    options.push({
+      icon: "mail",
+      label: `Draft a joint note for ${outliers.length} managers`,
+      intent: { kind: "act", optionId: "joint-brief" },
+    });
+  }
+
+  return {
+    text,
+    reveal: { kind: "comparison", rows, metric: "weekend" },
+    caveat,
+    sourcesLine: "POS · Swiggy across " + rows.length + " outlets",
+    options,
+    scope,
+    // intentionally do not set scopeShift — caller commits the scope on send
+    showDraftCTA: false,
+  };
+}
+
+function chainSummaryResponse(scope: Scope, mode: ChatMode): AIResponse {
+  const rollup = rollupForScope(scope);
+  const label = scopeLabel(scope);
+
+  const targetPct = Math.round(rollup.targetHitPct);
+  const vsLast = rollup.vsLastWeekPct;
+  const direction = vsLast >= 0 ? "ahead of" : "behind";
+  const text =
+    rollup.outletsCount === 0
+      ? `No outlets match that scope.`
+      : `Across ${label}: ${formatRupees(rollup.totalToday)} today, ${targetPct}% of target, and you're ${Math.abs(
+          vsLast
+        ).toFixed(1)}% ${direction} last ${dayLabel()}.`;
+
+  const bullets: string[] = [];
+  if (rollup.critical > 0)
+    bullets.push(`${rollup.critical} critical · needs you today`);
+  if (rollup.watch > 0) bullets.push(`${rollup.watch} on watch this week`);
+  if (rollup.healthy > 0) bullets.push(`${rollup.healthy} healthy and on pattern`);
+
+  const options: ConversationOption[] = [];
+  if (rollup.critical > 0) {
+    options.push({
+      icon: "scope-narrow",
+      label: `Show me the ${rollup.critical === 1 ? "1 critical outlet" : `${rollup.critical} critical outlets`}`,
+      intent: { kind: "set-scope", scope: { kind: "status", status: "critical" } },
+    });
+  }
+  if (rollup.watch > 0) {
+    options.push({
+      icon: "scope-narrow",
+      label: `Show me the ${rollup.watch === 1 ? "1 watch outlet" : `${rollup.watch} watch outlets`}`,
+      intent: { kind: "set-scope", scope: { kind: "status", status: "watch" } },
+    });
+  }
+  options.push({
+    icon: "scope-compare",
+    label: "Compare Gujarat vs Maharashtra",
+    intent: { kind: "set-scope", scope: { kind: "state", state: "Gujarat" } },
+  });
+
+  // Silence unused-mode warning (kept for future variation)
+  void mode;
+
+  return {
+    text,
+    bullets,
+    reveal: { kind: "chain-rollup", rollup },
+    sourcesLine: `POS across ${rollup.outletsCount} outlets`,
+    options,
+    scope,
+    showDraftCTA: false,
+  };
+}
+
+function dayLabel(): string {
+  // Demo data is keyed to Monday — keep the headline aligned with the briefing.
+  return "Monday";
+}
+
+function formatRupees(amount: number): string {
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`;
+  if (amount >= 1000) return `₹${(amount / 1000).toFixed(0)}K`;
+  return `₹${amount}`;
+}
+
 export { INVESTIGATIONS };
+export type { ScopeShape };

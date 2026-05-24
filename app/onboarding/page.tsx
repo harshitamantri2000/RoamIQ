@@ -1,5 +1,15 @@
 "use client";
 
+/**
+ * Type scale (shared with /today — only these 6 sizes should ever be used):
+ *   text-[28px]   display    page H1 ("Welcome", "Connect your sources", etc.)
+ *   text-[24px]   heading    step H2 titles, large stat numbers
+ *   text-[18px]   subhead    H3 / section subtitle
+ *   text-[13px]   body       body text, button labels, list-row titles
+ *   text-[11px]   meta       small secondary text, captions, metric sub-labels
+ *   text-[10.5px] kicker     uppercase tracking labels
+ */
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -228,7 +238,7 @@ function Header() {
           <span className="grid h-6 w-6 place-items-center rounded-md border border-line bg-surface">
             <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
           </span>
-          <span className="font-semibold tracking-tight text-ink text-[14px]">
+          <span className="font-semibold tracking-tight text-ink text-[13px]">
             RoamIQ
           </span>
         </div>
@@ -269,7 +279,7 @@ function Progress({ step }: { step: StepIndex }) {
                   )}
                 </span>
                 <span
-                  className={`hidden sm:inline text-[12px] font-medium tracking-tight ${
+                  className={`hidden sm:inline text-[11px] font-medium tracking-tight ${
                     isActive
                       ? "text-ink"
                       : isDone
@@ -315,7 +325,7 @@ function Footer({
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[14px] text-ink-muted transition-colors hover:text-ink"
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2.25} />
             <span>Back</span>
@@ -323,21 +333,21 @@ function Footer({
           <button
             type="button"
             onClick={onSkip}
-            className="text-[12px] text-ink-subtle transition-colors hover:text-ink underline-offset-2 hover:underline"
+            className="text-[11px] text-ink-subtle transition-colors hover:text-ink underline-offset-2 hover:underline"
           >
             Skip for now
           </button>
         </div>
 
         <div className="flex items-center gap-3">
-          <span className="text-[12px] text-ink-subtle tabular">
+          <span className="text-[11px] text-ink-subtle tabular">
             Step {step + 1} of 4
           </span>
           <button
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
-            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[14px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
           >
             <span>Continue</span>
             <ArrowRight
@@ -368,7 +378,7 @@ function WelcomeStep({
         <Sparkles className="h-7 w-7 text-accent" strokeWidth={2.25} />
       </span>
 
-      <h1 className="mt-8 text-[36px] font-semibold tracking-[-0.025em] leading-[1.05] text-ink">
+      <h1 className="mt-8 text-[28px] font-semibold tracking-[-0.025em] leading-[1.05] text-ink">
         Hi {firstName} 👋
       </h1>
       <h2 className="mt-3 max-w-sm text-[18px] tracking-[-0.005em] text-ink-muted leading-snug">
@@ -379,7 +389,7 @@ function WelcomeStep({
       <button
         type="button"
         onClick={onStart}
-        className="group mt-9 flex items-center gap-2 rounded-xl ai-gradient px-6 py-3.5 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
+        className="group mt-9 flex items-center gap-2 rounded-xl ai-gradient px-6 py-3.5 text-[13px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
       >
         <span>Set me up in 3 minutes</span>
         <ArrowRight
@@ -388,7 +398,7 @@ function WelcomeStep({
         />
       </button>
 
-      <p className="mt-4 text-[12px] text-ink-subtle">
+      <p className="mt-4 text-[11px] text-ink-subtle">
         4 quick steps · read-only · edit anything later
       </p>
     </div>
@@ -432,10 +442,10 @@ function SetupStep({
 
   return (
     <div className="shimmer-in">
-      <h2 className="text-[22px] font-semibold tracking-[-0.015em] text-ink leading-tight">
+      <h2 className="text-[24px] font-semibold tracking-[-0.015em] text-ink leading-tight">
         Tell me about you
       </h2>
-      <p className="mt-1.5 text-[14px] text-ink-muted">
+      <p className="mt-1.5 text-[13px] text-ink-muted">
         Confirm your details and pick what&rsquo;s on your mind.
       </p>
 
@@ -468,7 +478,7 @@ function SetupStep({
 
       <div className="mt-8">
         <div className="flex items-baseline justify-between">
-          <h3 className="text-[14px] font-semibold text-ink">
+          <h3 className="text-[13px] font-semibold text-ink">
             What&rsquo;s on your mind right now?
           </h3>
           <span className="text-[11px] tabular text-ink-subtle">
@@ -485,7 +495,7 @@ function SetupStep({
                 type="button"
                 onClick={() => toggleChallenge(c.key)}
                 disabled={disabled}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-all ${
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-all ${
                   active
                     ? "border-accent bg-accent-soft text-accent-ink"
                     : "border-line bg-surface text-ink-muted hover:border-accent/30 hover:text-ink"
@@ -508,7 +518,7 @@ function SetupStep({
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+    <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
       {children}
     </div>
   );
@@ -533,7 +543,7 @@ function TextInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
+        className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13px] text-ink transition-all placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
       />
     </div>
   );
@@ -622,7 +632,7 @@ function ConnectStep({
             <Lock className="h-3.5 w-3.5" strokeWidth={2.5} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold text-ink leading-tight">
+            <div className="text-[11px] font-semibold text-ink leading-tight">
               We only read your data. Nothing changes without your permission.
             </div>
             <div className="mt-1 flex items-center gap-2 text-[11px] text-ink-muted">
@@ -638,23 +648,28 @@ function ConnectStep({
 
       <div className="mt-4 rounded-xl border border-line bg-surface-muted/40 px-4 py-3">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-[12px] text-ink min-w-0">
-            <span className="font-semibold">
+          <div className="text-[11px] text-ink-muted min-w-0">
+            <span className="font-semibold text-ink">
               {connected.length} of {SOURCES.length}
             </span>{" "}
             connected
-            <span className="text-ink-subtle">
-              {" · "}
-              {connected.length >= 3
-                ? "Enough to get started"
-                : `${3 - connected.length} more to continue`}
-            </span>
+            <span className="text-ink-subtle">{" · "}</span>
+            {connected.length >= 3 ? (
+              <span className="inline-flex items-center gap-1 font-medium text-positive">
+                <Check className="h-3 w-3" strokeWidth={2.75} />
+                Enough to get started
+              </span>
+            ) : (
+              <span className="font-semibold text-warning">
+                {3 - connected.length} more to continue
+              </span>
+            )}
           </div>
           <button
             type="button"
             onClick={connectAll}
             disabled={allConnected}
-            className="flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-accent transition-colors hover:text-accent-hover disabled:opacity-40"
+            className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-accent transition-colors hover:text-accent-hover disabled:opacity-40"
           >
             <Sparkles className="h-3 w-3" strokeWidth={2.5} />
             <span>Connect all</span>
@@ -687,10 +702,10 @@ function ConnectStep({
             <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-[12px] font-semibold text-ink leading-tight">
+            <div className="text-[11px] font-semibold text-ink leading-tight">
               I can already see your sales from last week.
             </div>
-            <div className="mt-0.5 text-[12px] text-ink-muted leading-snug">
+            <div className="mt-0.5 text-[11px] text-ink-muted leading-snug">
               Connect a couple more for the full picture — staffing patterns,
               review themes, stockouts.
             </div>
@@ -729,10 +744,10 @@ function SourceRow({
         <Icon className="h-4 w-4" strokeWidth={2.25} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-semibold text-ink">
+        <div className="text-[13px] font-semibold text-ink">
           {source.label}
         </div>
-        <div className="mt-0.5 text-[12px] text-ink-muted">
+        <div className="mt-0.5 text-[11px] text-ink-muted">
           {state === "connected" ? source.syncedNote : source.description}
         </div>
         {state === "idle" && (
@@ -746,21 +761,21 @@ function SourceRow({
         <button
           type="button"
           onClick={onConnect}
-          className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[12px] font-semibold text-ink transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+          className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[11px] font-semibold text-ink transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
         >
           Connect
         </button>
       )}
 
       {state === "connecting" && (
-        <div className="flex items-center gap-1.5 text-[12px] text-accent">
+        <div className="flex items-center gap-1.5 text-[11px] text-accent">
           <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
           <span>Connecting…</span>
         </div>
       )}
 
       {state === "connected" && (
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-positive">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-positive">
           <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2.5} />
           <span>Connected</span>
         </span>
@@ -825,10 +840,10 @@ function AnalyzingPhase({
         <span className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-surface shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
           <Search className="h-6 w-6 text-accent" strokeWidth={2.25} />
         </span>
-        <h2 className="mt-5 text-[22px] font-semibold tracking-[-0.01em] text-ink">
+        <h2 className="mt-5 text-[24px] font-semibold tracking-[-0.01em] text-ink">
           Reading your last 30 days
         </h2>
-        <p className="mt-1 text-[14px] text-ink-muted">
+        <p className="mt-1 text-[13px] text-ink-muted">
           Hang tight, {firstName}.
         </p>
       </div>
@@ -872,7 +887,7 @@ function AnalyzingPhase({
               </span>
               <div className="min-w-0 flex-1">
                 <div
-                  className={`text-[14px] leading-snug ${
+                  className={`text-[13px] leading-snug ${
                     isPending ? "text-ink-subtle" : "text-ink"
                   }`}
                 >
@@ -882,7 +897,7 @@ function AnalyzingPhase({
                   )}
                 </div>
                 {isDone && insight.highlight && (
-                  <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
+                  <div className="mt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
                     Insight worth your attention
                   </div>
                 )}
@@ -892,7 +907,7 @@ function AnalyzingPhase({
         })}
       </ol>
 
-      <div className="mt-6 flex items-center justify-center gap-1.5 text-[12px] text-ink-subtle">
+      <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-ink-subtle">
         <Mic className="h-3 w-3" strokeWidth={2.25} />
         <span>Tip — you can ask me anything by voice or text after this</span>
       </div>
@@ -918,13 +933,13 @@ function ReadyPhase({
   return (
     <div className="shimmer-in">
       <div>
-        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
+        <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
           Done · 2.5 sec
         </div>
-        <h2 className="mt-1.5 text-[22px] font-semibold tracking-[-0.015em] leading-[1.15] text-ink">
+        <h2 className="mt-1.5 text-[24px] font-semibold tracking-[-0.015em] leading-[1.15] text-ink">
           Here&rsquo;s what I found, {firstName}.
         </h2>
-        <p className="mt-1.5 text-[14px] text-ink-muted leading-snug">
+        <p className="mt-1.5 text-[13px] text-ink-muted leading-snug">
           Three things across your {total} outlets — exactly how they&rsquo;ll
           show up on your dashboard.
         </p>
@@ -976,7 +991,7 @@ function ReadyPhase({
         <button
           type="button"
           onClick={onFinish}
-          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[14px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
+          className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[13px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
         >
           <span>Go to dashboard</span>
           <ArrowRight
@@ -1010,15 +1025,15 @@ function OverallCard({
     <div className="rounded-2xl border border-line bg-surface card-shadow px-5 py-4">
       <div className="flex items-baseline justify-between gap-2 flex-wrap">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+          <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
             Today across {total} outlets
           </div>
-          <div className="mt-1 tabular text-[22px] font-semibold leading-none tracking-[-0.02em] text-ink">
+          <div className="mt-1 tabular text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink">
             {totalLabel}
           </div>
         </div>
         <div
-          className={`flex items-center gap-1 text-[12px] font-semibold ${
+          className={`flex items-center gap-1 text-[11px] font-semibold ${
             positive ? "text-positive" : "text-negative"
           }`}
         >
@@ -1031,7 +1046,7 @@ function OverallCard({
           <span className="text-ink-subtle font-normal">vs yesterday</span>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-2.5 flex-wrap text-[12px] text-ink-muted">
+      <div className="mt-3 flex items-center gap-2.5 flex-wrap text-[11px] text-ink-muted">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-negative" />
           <span>
@@ -1106,14 +1121,14 @@ function PreviewHeroCard({
               className={`pulse-dot inline-block h-2 w-2 rounded-full ${tokens.dot}`}
             />
             <span
-              className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${tokens.text}`}
+              className={`text-[10.5px] font-semibold uppercase tracking-[0.14em] ${tokens.text}`}
             >
               {kicker}
             </span>
           </div>
           <div className="flex items-baseline gap-1.5">
             <span
-              className={`tabular text-[22px] font-semibold leading-none tracking-[-0.02em] ${tokens.text}`}
+              className={`tabular text-[24px] font-semibold leading-none tracking-[-0.02em] ${tokens.text}`}
             >
               {metric}
             </span>
@@ -1130,18 +1145,18 @@ function PreviewHeroCard({
             strokeWidth={2.5}
           />
         </div>
-        <p className="mt-0.5 text-[12px] font-medium text-ink-muted">
+        <p className="mt-0.5 text-[11px] font-medium text-ink-muted">
           {subtitle}
         </p>
 
         <div className="mt-3 rounded-xl border border-accent/15 bg-accent-softer/50 px-3.5 py-2.5">
           <div className="mb-1 flex items-center gap-1.5">
             <Sparkles className="h-3 w-3 text-accent" strokeWidth={2.5} />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
               RoamIQ summary
             </span>
           </div>
-          <p className="text-[14px] leading-[1.5] text-ink">{summary}</p>
+          <p className="text-[13px] leading-[1.5] text-ink">{summary}</p>
         </div>
       </div>
     </button>
@@ -1172,19 +1187,19 @@ function PreviewCompactCard({
             className={`inline-block h-1.5 w-1.5 rounded-full ${tokens.dot}`}
           />
           <span
-            className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${tokens.text}`}
+            className={`text-[10.5px] font-semibold uppercase tracking-[0.12em] ${tokens.text}`}
           >
             {kicker}
           </span>
         </div>
-        <span className={`tabular text-[14px] font-semibold ${tokens.text}`}>
+        <span className={`tabular text-[13px] font-semibold ${tokens.text}`}>
           {metric}
         </span>
       </div>
-      <div className="mt-1.5 text-[14px] font-semibold text-ink leading-tight">
+      <div className="mt-1.5 text-[13px] font-semibold text-ink leading-tight">
         {title}
       </div>
-      <div className="mt-0.5 text-[12px] text-ink-muted leading-snug">
+      <div className="mt-0.5 text-[11px] text-ink-muted leading-snug">
         {subtitle}
       </div>
     </div>
@@ -1212,13 +1227,13 @@ function StepHeading({
 }) {
   return (
     <div className="shimmer-in">
-      <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
+      <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
         {eyebrow}
       </div>
-      <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink">
+      <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-ink">
         {title}
       </h2>
-      <p className="mt-1.5 text-[14px] leading-relaxed text-ink-muted">
+      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-muted">
         {subtitle}
       </p>
     </div>

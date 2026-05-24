@@ -31,12 +31,17 @@ import {
   ThumbsDown,
   CalendarClock,
   Info,
+  Globe2,
+  Building2,
+  Layers,
   X,
 } from "lucide-react";
 import {
   initialResponse,
   matchUserInput,
   respondTo,
+  investigationForOutletId,
+  INVESTIGATIONS,
   type AIResponse,
   type ChatMode,
   type ConversationOption,
@@ -49,6 +54,18 @@ import {
   type Investigation,
 } from "@/app/_data/investigations";
 import { useSpeechRecognition } from "./useSpeechRecognition";
+import {
+  ALL_SCOPE,
+  outletsForScope,
+  sameScope,
+  scopeProportion,
+  scopeShape,
+  scopeShortLabel,
+  type Scope,
+} from "@/app/_data/scope";
+import { OUTLETS } from "@/app/_data/outlets";
+import { ScopeBar } from "./ScopeBar";
+import { ChainRollupView, ComparisonTable } from "./ScopeViews";
 
 // ─── Types ───────────────────────────────────────────────
 
@@ -63,19 +80,50 @@ type Turn = UserTurn | AiTurn;
 
 type View = "thread" | "brief" | "sent";
 
+function FALLBACK_INVESTIGATION(): Investigation {
+  // Used when we need a topic to attach to a scope-only response (e.g. user shifts scope
+  // before asking anything). Ahmedabad is the loudest signal on Monday.
+  return INVESTIGATIONS.ahmedabad;
+}
+
 const SUGGESTIONS_DAY15 = [
-  "Why did Ahmedabad drop this weekend?",
-  "What's driving the paneer wrap surge?",
+  "How did the weekend go across the chain?",
   "Compare my Gujarat outlets",
-  "How did the weekend go overall?",
+  "Which outlet needs me next?",
+  "Why is the paneer wrap surging?",
 ];
 
 const SUGGESTIONS_DAY1 = [
-  "Show me what's in my Swiggy data this week",
-  "Which outlets had the most refunds?",
+  "Show me a summary across all 12 outlets",
+  "Which outlets had the most refunds this week?",
+  "Compare Gujarat vs Maharashtra",
   "What does my POS say about Saturday?",
-  "Are any items selling better than the rest?",
 ];
+
+// Suggestions tuned to the active scope so the empty state is contextual rather than generic.
+function suggestionsForScope(scope: Scope, mode: ChatMode): string[] {
+  const shape = scopeShape(scope);
+  if (shape === "chain") {
+    return mode === "day1" ? SUGGESTIONS_DAY1 : SUGGESTIONS_DAY15;
+  }
+  if (shape === "single") {
+    const outlet = outletsForScope(scope)[0];
+    const name = outlet ? outlet.name : "this outlet";
+    return [
+      `How is ${name} doing today?`,
+      `Why did ${name} have that weekend?`,
+      `Compare ${name} to its peers`,
+      `Has this happened at ${name} before?`,
+    ];
+  }
+  // compare / group
+  return [
+    `Compare these ${outletsForScope(scope).length} outlets`,
+    `Which of these needs me first?`,
+    `Are they showing the same pattern?`,
+    `Widen to all 12 outlets`,
+  ];
+}
 
 // ─── Main export ─────────────────────────────────────────
 
@@ -114,10 +162,17 @@ function ChatInner({
   const params = useSearchParams();
   const initialQ = initialQuery ?? params.get("q") ?? "";
 
+  const [scope, setScope] = useState<Scope>(() => {
+    const q = initialQ.trim();
+    if (!q) return ALL_SCOPE;
+    const r = initialResponse(q, mode, ALL_SCOPE);
+    return r.scope;
+  });
+
   const [turns, setTurns] = useState<Turn[]>(() => {
     const q = initialQ.trim();
     if (!q) return [];
-    const { investigation, response } = initialResponse(q, mode);
+    const { investigation, response } = initialResponse(q, mode, ALL_SCOPE);
     return [
       { kind: "user", id: Date.now(), text: q },
       { kind: "ai", id: Date.now() + 1, response, investigation },
@@ -148,7 +203,13 @@ function ChatInner({
     if (!trimmed) return;
     // If there's already an active investigation, this might be a correction to it
     const activeInv = latestAi ? latestAi.investigation : null;
-    const { investigation, response } = matchUserInput(trimmed, activeInv, mode);
+    const { investigation, response, scope: nextScope } = matchUserInput(
+      trimmed,
+      activeInv,
+      mode,
+      scope
+    );
+    if (!sameScope(nextScope, scope)) setScope(nextScope);
     setTurns((prev) => [
       ...prev,
       { kind: "user", id: Date.now(), text: trimmed },
@@ -158,7 +219,27 @@ function ChatInner({
   };
 
   const tapOption = (option: ConversationOption, investigation: Investigation) => {
-    const response = respondTo(investigation, option.intent, mode);
+    const response = respondTo(investigation, option.intent, mode, scope);
+    // Commit any scope shift the response carries.
+    if (response.scopeShift && !sameScope(response.scopeShift, scope)) {
+      setScope(response.scopeShift);
+    }
+    // If we narrowed to a single outlet, swap the investigation to match the new topic
+    // so subsequent corrections + briefs key off the right context.
+    let nextInvestigation = investigation;
+    if (typeof option.intent === "object" && option.intent.kind === "narrow") {
+      nextInvestigation =
+        investigationForOutletId(option.intent.outletId) ?? investigation;
+    } else if (
+      typeof option.intent === "object" &&
+      option.intent.kind === "set-scope" &&
+      option.intent.scope.kind === "outlets" &&
+      option.intent.scope.outletIds.length === 1
+    ) {
+      nextInvestigation =
+        investigationForOutletId(option.intent.scope.outletIds[0]) ?? investigation;
+    }
+
     // Special case: tapping the "Draft for X" intent should open the BriefView directly
     if (
       typeof option.intent === "object" &&
@@ -169,7 +250,7 @@ function ChatInner({
       setTurns((prev) => [
         ...prev,
         { kind: "user", id: Date.now(), text: option.label },
-        { kind: "ai", id: Date.now() + 1, response, investigation },
+        { kind: "ai", id: Date.now() + 1, response, investigation: nextInvestigation },
       ]);
       setView("brief");
       return;
@@ -177,6 +258,55 @@ function ChatInner({
     setTurns((prev) => [
       ...prev,
       { kind: "user", id: Date.now(), text: option.label },
+      { kind: "ai", id: Date.now() + 1, response, investigation: nextInvestigation },
+    ]);
+  };
+
+  // Scope picker → applies a scope change AND streams a fresh response in the new scope.
+  const applyScopeChange = (next: Scope) => {
+    if (sameScope(next, scope)) return;
+    setScope(next);
+    const activeInv = latestAi ? latestAi.investigation : null;
+    const response = respondTo(
+      activeInv ?? FALLBACK_INVESTIGATION(),
+      { kind: "set-scope", scope: next },
+      mode,
+      next
+    );
+    // If new scope narrows to a single outlet (any kind: outlets, or status that resolves to 1),
+    // attach the right investigation so corrections + briefs match.
+    let investigation = activeInv ?? FALLBACK_INVESTIGATION();
+    const resolved = outletsForScope(next);
+    if (resolved.length === 1) {
+      investigation = investigationForOutletId(resolved[0].id) ?? investigation;
+    }
+    setTurns((prev) => [
+      ...prev,
+      {
+        kind: "user",
+        id: Date.now(),
+        text: `Switch focus to ${scopeShortLabel(next)}`,
+      },
+      { kind: "ai", id: Date.now() + 1, response, investigation },
+    ]);
+  };
+
+  const drillIntoOutlet = (outletId: string) => {
+    const activeInv = latestAi ? latestAi.investigation : null;
+    const response = respondTo(
+      activeInv ?? FALLBACK_INVESTIGATION(),
+      { kind: "narrow", outletId },
+      mode,
+      scope
+    );
+    if (response.scopeShift) setScope(response.scopeShift);
+    const outlet = outletsForScope({ kind: "outlets", outletIds: [outletId] })[0];
+    const label = outlet ? `Dig into ${outlet.name}` : "Dig into this outlet";
+    const investigation =
+      investigationForOutletId(outletId) ?? activeInv ?? FALLBACK_INVESTIGATION();
+    setTurns((prev) => [
+      ...prev,
+      { kind: "user", id: Date.now(), text: label },
       { kind: "ai", id: Date.now() + 1, response, investigation },
     ]);
   };
@@ -226,13 +356,16 @@ function ChatInner({
         />
       ) : (
         <>
+          <ScopeBar scope={scope} onChange={applyScopeChange} />
+
           <div ref={scrollerRef} className="flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-[760px] px-6 py-8">
+            <div className="mx-auto w-full max-w-[760px] px-6 py-6">
               {turns.length === 0 && (
                 <EmptyState
                   mode={mode}
+                  scope={scope}
                   onPick={sendFreeform}
-                  suggestions={mode === "day1" ? SUGGESTIONS_DAY1 : SUGGESTIONS_DAY15}
+                  suggestions={suggestionsForScope(scope, mode)}
                   compact={onClose !== undefined}
                 />
               )}
@@ -253,6 +386,7 @@ function ChatInner({
                     turn={turn}
                     onPickOption={tapOption}
                     onPushback={sendFreeform}
+                    onDrillOutlet={drillIntoOutlet}
                   />
                 )
               )}
@@ -350,21 +484,41 @@ function ChatTopBar({ mode }: { mode: ChatMode }) {
 
 function EmptyState({
   mode,
+  scope,
   onPick,
   suggestions,
   compact,
 }: {
   mode: ChatMode;
+  scope: Scope;
   onPick: (q: string) => void;
   suggestions: string[];
   compact?: boolean;
 }) {
+  const shape = scopeShape(scope);
+  const outlets = outletsForScope(scope);
+  const scopeText =
+    shape === "chain"
+      ? "all 12 outlets"
+      : shape === "single"
+      ? outlets[0]?.name ?? "one outlet"
+      : `${outlets.length} outlets`;
   if (compact) {
     return (
       <div className="shimmer-in">
-        <h3 className="text-[15px] font-semibold text-ink">Try asking</h3>
+        <h3 className="text-[15px] font-semibold text-ink">
+          {shape === "single"
+            ? `Ask about ${scopeText}`
+            : shape === "chain"
+            ? "Ask anything across the chain"
+            : `Ask across these ${outlets.length} outlets`}
+        </h3>
         <p className="mt-1 text-[12.5px] text-ink-muted">
-          Plain English. Numbers, comparisons, anything across your outlets.
+          {shape === "single"
+            ? "Deep investigation, manager brief, follow-ups — anything for this outlet."
+            : shape === "chain"
+            ? "Plain English. Comparisons, rollups, anything across your outlets."
+            : "Side-by-side answers. RoamIQ will highlight the outlier."}
         </p>
         <div className="mt-4 space-y-2">
           {suggestions.map((s) => (
@@ -407,6 +561,9 @@ function EmptyState({
                 sources say, but I can&rsquo;t yet tell you what&rsquo;s normal. Ask me
                 anything — I&rsquo;ll be honest about what I do and don&rsquo;t know.
               </p>
+              <p className="mt-2 text-[12px] text-ink-subtle leading-relaxed">
+                Right now looking at <span className="font-semibold text-ink">{scopeText}</span>. Use the chip above to change.
+              </p>
             </>
           ) : (
             <>
@@ -414,9 +571,11 @@ function EmptyState({
                 Hi Harshita, what would you like to look at?
               </h2>
               <p className="mt-1.5 text-[13.5px] text-ink-muted leading-relaxed">
-                I&rsquo;ve been watching your 12 outlets for two weeks now — I&rsquo;ve
-                learned your weekend patterns, staff rosters, and what your top items
-                look like. Ask in plain English, or use voice.
+                {shape === "single"
+                  ? `We're zoomed in on ${scopeText}. Ask about today, this weekend, the staff, or anything else.`
+                  : shape === "chain"
+                  ? `Right now I'm watching all 12 outlets across Gujarat & Maharashtra. Ask a chain-wide question, or narrow the scope using the chip above.`
+                  : `Looking across ${scopeText}. I'll show side-by-side answers and call out the outlier — use the chip above to widen or narrow.`}
               </p>
             </>
           )}
@@ -470,10 +629,12 @@ function AiTurnView({
   turn,
   onPickOption,
   onPushback,
+  onDrillOutlet,
 }: {
   turn: AiTurn;
   onPickOption: (option: ConversationOption, investigation: Investigation) => void;
   onPushback: (note: string) => void;
+  onDrillOutlet: (outletId: string) => void;
 }) {
   const { response, investigation } = turn;
   const [feedback, setFeedback] = useState<
@@ -505,8 +666,11 @@ function AiTurnView({
         <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-          RoamIQ
+        <div className="mb-1.5 flex items-center gap-2 flex-wrap">
+          <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+            RoamIQ
+          </div>
+          {response.scope && <TurnScopeChip scope={response.scope} />}
         </div>
 
         <p className="text-[15px] leading-[1.55] text-ink">{response.text}</p>
@@ -541,7 +705,10 @@ function AiTurnView({
 
         {response.reveal && (
           <div className="mt-4">
-            <RevealedSectionView section={response.reveal} />
+            <RevealedSectionView
+              section={response.reveal}
+              onDrillOutlet={onDrillOutlet}
+            />
           </div>
         )}
 
@@ -724,6 +891,9 @@ const ICONS: Record<OptionIcon, typeof Search> = {
   mail: Mail,
   check: CircleCheck,
   trend: TrendingUp,
+  "scope-narrow": Building2,
+  "scope-widen": Globe2,
+  "scope-compare": Layers,
 };
 
 function OptionCardList({
@@ -778,14 +948,56 @@ function OptionCardList({
 
 // ─── Revealed sections ───────────────────────────────────
 
-function RevealedSectionView({ section }: { section: RevealedSection }) {
+function RevealedSectionView({
+  section,
+  onDrillOutlet,
+}: {
+  section: RevealedSection;
+  onDrillOutlet: (outletId: string) => void;
+}) {
   if (section.kind === "decision-options") {
     return <DecisionOptionsList options={section.options} />;
   }
   if (section.kind === "act-confirmation") {
     return <ActConfirmation option={section.option} />;
   }
+  if (section.kind === "comparison") {
+    return <ComparisonTable rows={section.rows} onDrill={onDrillOutlet} />;
+  }
+  if (section.kind === "chain-rollup") {
+    return <ChainRollupView rollup={section.rollup} />;
+  }
   return null;
+}
+
+// ─── Scope chip shown alongside the RoamIQ label on every turn ─
+
+function TurnScopeChip({ scope }: { scope: Scope }) {
+  const outlets = outletsForScope(scope);
+  const shape = scopeShape(scope);
+  const total = OUTLETS.length;
+  const count = outlets.length;
+  const Icon =
+    shape === "chain"
+      ? Globe2
+      : shape === "single"
+      ? Building2
+      : Layers;
+  const label =
+    shape === "single"
+      ? `${outlets[0]?.name ?? "outlet"} · 1 of ${total}`
+      : shape === "chain"
+      ? `All ${total} outlets`
+      : `${scopeShortLabel(scope)} · ${count} of ${total}`;
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted/60 px-2 py-0.5 text-[10px] font-medium text-ink-muted"
+      title={`Answer scoped to ${scopeProportion(scope)}`}
+    >
+      <Icon className="h-2.5 w-2.5" strokeWidth={2.5} />
+      <span>{label}</span>
+    </span>
+  );
 }
 
 // ─── Decision options (rich cards) ───────────────────────

@@ -53,7 +53,7 @@ function LayoutBody({ children }: { children: ReactNode }) {
 function TopBar() {
   return (
     <header className="shrink-0 border-b border-line bg-surface">
-      <div className="mx-auto flex h-14 w-full max-w-[1080px] items-center justify-between px-10">
+      <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between px-10">
         <div className="flex items-center gap-2">
           <span className="grid h-7 w-7 place-items-center rounded-md border border-line bg-surface">
             <Sparkles className="h-4 w-4 text-accent" strokeWidth={2.5} />
