@@ -136,9 +136,6 @@ function MicFab() {
         }`}
       >
         <Mic className="h-[22px] w-[22px]" strokeWidth={2.5} />
-        {!open && (
-          <span className="pulse-dot absolute -top-1 -right-1 inline-block h-3 w-3 rounded-full bg-accent border-2 border-canvas" />
-        )}
       </button>
       {open && (
         <VoiceSheet
