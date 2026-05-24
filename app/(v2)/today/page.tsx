@@ -441,7 +441,7 @@ const CRITICAL_SIGNAL: HeroSignalConfig = {
     sourcesNote: INVESTIGATIONS.ahmedabad.sourcesNote,
     explanation: `I compared this Saturday's revenue, SLA, refund rate and ratings at ${ahmedabadOutlet.name} against the trailing 4-week baseline. The Saturday-only drop (−27% vs the last 5 Saturdays) sits 3.4 standard deviations below baseline — well past my anomaly threshold. I then cross-referenced your roster (two no-shows during the 7–9 PM peak) and the 17 weekend reviews (9 cited late delivery, 6 cited cold food).`,
   },
-  feedbackPrompt: "Was this the right thing to surface first?",
+  feedbackPrompt: "Right call?",
   feedbackFollowUps: [
     {
       label: "Set this week's priorities",
@@ -503,7 +503,7 @@ const WATCH_SIGNAL: HeroSignalConfig = {
     sourcesNote: INVESTIGATIONS.refunds.sourcesNote,
     explanation: `I tracked refund rate at both outlets across the last 7 days against their 6-week baseline. Both are climbing in lockstep (Vadodara +0.5%, Pune +0.4%), driven by Swiggy delivery times stretching from 31 to 42 min over six weeks. I then read 11 refund tickets — 6 cite cold food, which the delivery delay explains. Roster data is partial for Vadodara, so confidence is medium not high.`,
   },
-  feedbackPrompt: "Worth tracking this week?",
+  feedbackPrompt: "Worth tracking?",
   feedbackFollowUps: [
     {
       label: "Set an alert instead",
@@ -562,7 +562,7 @@ const POSITIVE_SIGNAL: HeroSignalConfig = {
     sourcesNote: INVESTIGATIONS.paneer.sourcesNote,
     explanation: `I analyzed 2,894 paneer wrap orders this week against the prior 4-week baseline. Sales up 22% w/w with a 37% first-time-buyer rate — almost certainly tied to the Swiggy Gujarat homepage feature my monitor caught from Monday. Repeat-order rate at 38% (2.7× menu average) suggests the lift is product-led, not just promo-driven, so it should hold past the feature window.`,
   },
-  feedbackPrompt: "Want me to keep surfacing wins like this?",
+  feedbackPrompt: "More like this?",
   feedbackFollowUps: [
     {
       label: "Yes — show more wins",
@@ -679,102 +679,125 @@ function HeroSignalCard({
           })}
         </div>
 
-        <TrustLine
-          confidence={config.trust.confidence}
-          sourcesShort={config.trust.sourcesShort}
-          syncedAt={config.trust.syncedAt}
-          checks={config.trust.checks}
-          sourcesNote={config.trust.sourcesNote}
-          explanation={config.trust.explanation}
-          open={whyOpen}
-          onToggle={() => setWhyOpen((s) => !s)}
-        />
+        <div className="mt-4 flex items-center justify-between gap-3 flex-wrap text-[10.5px] text-ink-subtle">
+          <div className="flex items-center gap-1.5">
+            <span className="font-medium">
+              {config.trust.confidence === "high"
+                ? "High confidence"
+                : config.trust.confidence === "medium"
+                ? "Some uncertainty"
+                : "Limited data"}
+            </span>
+            <span>·</span>
+            <span>synced {config.trust.syncedAt}</span>
+            <button
+              type="button"
+              onClick={() => setWhyOpen((s) => !s)}
+              className="ml-1 underline-offset-2 transition-colors hover:text-accent hover:underline"
+            >
+              {whyOpen ? "Hide" : "Why?"}
+            </button>
+          </div>
 
-        <HeroFeedback
-          feedback={feedback}
-          setFeedback={setFeedback}
-          onAsk={onAsk}
-          prompt={config.feedbackPrompt}
-          followUps={config.feedbackFollowUps}
-        />
-      </div>
-    </div>
-  );
-}
+          {feedback === "pending" && (
+            <div className="flex items-center gap-1">
+              <span>{config.feedbackPrompt}</span>
+              <button
+                type="button"
+                onClick={() => setFeedback("yes")}
+                aria-label="Helpful"
+                className="ml-1 grid h-6 w-6 place-items-center rounded text-ink-muted transition-colors hover:text-positive"
+              >
+                <ThumbsUp className="h-3 w-3" strokeWidth={2.5} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeedback("no")}
+                aria-label="Not helpful"
+                className="grid h-6 w-6 place-items-center rounded text-ink-muted transition-colors hover:text-warning"
+              >
+                <ThumbsDown className="h-3 w-3" strokeWidth={2.5} />
+              </button>
+            </div>
+          )}
 
-function HeroFeedback({
-  feedback,
-  setFeedback,
-  onAsk,
-  prompt,
-  followUps,
-}: {
-  feedback: "pending" | "yes" | "no";
-  setFeedback: (s: "pending" | "yes" | "no") => void;
-  onAsk: (q: string) => void;
-  prompt: string;
-  followUps: { label: string; query: string }[];
-}) {
-  return (
-    <div className="mt-4 border-t border-line/60 pt-3 text-[11.5px] text-ink-muted">
-      {feedback === "pending" && (
-        <div className="flex items-center gap-2">
-          <span>{prompt}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback("yes")}
-            aria-label="Helpful"
-            className="ml-auto grid h-7 w-7 place-items-center rounded-md border border-line bg-surface text-ink-muted transition-all hover:border-positive/40 hover:text-positive"
-          >
-            <ThumbsUp className="h-3 w-3" strokeWidth={2.5} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setFeedback("no")}
-            aria-label="Not helpful"
-            className="grid h-7 w-7 place-items-center rounded-md border border-line bg-surface text-ink-muted transition-all hover:border-warning/40 hover:text-warning"
-          >
-            <ThumbsDown className="h-3 w-3" strokeWidth={2.5} />
-          </button>
-        </div>
-      )}
+          {feedback === "yes" && (
+            <span className="shimmer-in">
+              Thanks — I&rsquo;ll prioritise this.
+            </span>
+          )}
 
-      {feedback === "yes" && (
-        <span className="shimmer-in">
-          Thanks — I&rsquo;ll prioritise this kind of insight.
-        </span>
-      )}
-
-      {feedback === "no" && (
-        <div className="shimmer-in">
-          <div className="flex items-center gap-2">
-            <span>Got it. Help me tune what comes next:</span>
+          {feedback === "no" && (
             <button
               type="button"
               onClick={() => setFeedback("pending")}
-              className="ml-auto text-[10.5px] text-ink-subtle transition-colors hover:text-ink"
+              className="shimmer-in underline-offset-2 transition-colors hover:text-ink hover:underline"
             >
               Undo
             </button>
-          </div>
-          <div className="mt-2 flex items-center gap-1.5 flex-wrap">
-            {followUps.map((f) => (
-              <button
-                key={f.label}
-                type="button"
-                onClick={() => onAsk(f.query)}
-                className="group flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
-              >
-                <span>{f.label}</span>
-                <ArrowUpRight
-                  className="h-3 w-3 text-ink-subtle transition-all group-hover:text-accent"
-                  strokeWidth={2.25}
-                />
-              </button>
-            ))}
-          </div>
+          )}
         </div>
-      )}
+
+        {whyOpen && (
+          <div className="mt-2 rounded-lg bg-surface-muted/50 px-3 py-2.5 shimmer-in">
+            <ul className="space-y-1">
+              {config.trust.checks.map((c) => (
+                <li
+                  key={c}
+                  className="flex items-start gap-1.5 text-[11.5px] text-ink-muted"
+                >
+                  <Check
+                    className="mt-0.5 h-2.5 w-2.5 shrink-0 text-positive"
+                    strokeWidth={2.75}
+                  />
+                  <span>{c}</span>
+                </li>
+              ))}
+            </ul>
+            {config.trust.explanation && (
+              <div className="mt-2 border-t border-line/60 pt-2">
+                <p className="text-[11.5px] leading-relaxed text-ink-muted">
+                  {config.trust.explanation}
+                </p>
+              </div>
+            )}
+            <div className="mt-2 flex items-center justify-between border-t border-line/60 pt-2 text-[10.5px] text-ink-subtle">
+              <span>All sources: {config.trust.sourcesNote}</span>
+              <button
+                type="button"
+                className="group flex items-center gap-1 transition-colors hover:text-accent"
+              >
+                <span>View source data</span>
+                <ExternalLink className="h-2.5 w-2.5" strokeWidth={2.25} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {feedback === "no" && (
+          <div className="mt-2 shimmer-in">
+            <div className="mb-1.5 text-[10.5px] text-ink-muted">
+              Help me tune what comes next:
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {config.feedbackFollowUps.map((f) => (
+                <button
+                  key={f.label}
+                  type="button"
+                  onClick={() => onAsk(f.query)}
+                  className="group flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+                >
+                  <span>{f.label}</span>
+                  <ArrowUpRight
+                    className="h-3 w-3 text-ink-subtle transition-all group-hover:text-accent"
+                    strokeWidth={2.25}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -826,89 +849,6 @@ function CompactSignalCard({
         {config.subtitle}
       </div>
     </button>
-  );
-}
-
-// ─── Trust line component ────────────────────────────────
-
-function TrustLine({
-  confidence,
-  sourcesShort,
-  syncedAt,
-  checks,
-  sourcesNote,
-  explanation,
-  open,
-  onToggle,
-}: {
-  confidence: "high" | "medium" | "low";
-  sourcesShort: string;
-  syncedAt: string;
-  checks: string[];
-  sourcesNote: string;
-  explanation?: string;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const tokens =
-    confidence === "high"
-      ? { label: "High confidence" }
-      : confidence === "medium"
-      ? { label: "Some uncertainty" }
-      : { label: "Limited data" };
-
-  return (
-    <div className="mt-4">
-      <div className="flex items-center gap-1.5 flex-wrap text-[10.5px] text-ink-subtle">
-        <span className="font-medium">{tokens.label}</span>
-        <span>·</span>
-        <span>{sourcesShort}</span>
-        <span>·</span>
-        <span>synced {syncedAt}</span>
-        <button
-          type="button"
-          onClick={onToggle}
-          className="ml-1 text-ink-subtle underline-offset-2 transition-colors hover:text-accent hover:underline"
-        >
-          {open ? "Hide" : "Why?"}
-        </button>
-      </div>
-      {open && (
-        <div className="mt-2 rounded-lg bg-surface-muted/50 px-3 py-2.5 shimmer-in">
-          <ul className="space-y-1">
-            {checks.map((c) => (
-              <li
-                key={c}
-                className="flex items-start gap-1.5 text-[11.5px] text-ink-muted"
-              >
-                <Check
-                  className="mt-0.5 h-2.5 w-2.5 shrink-0 text-positive"
-                  strokeWidth={2.75}
-                />
-                <span>{c}</span>
-              </li>
-            ))}
-          </ul>
-          {explanation && (
-            <div className="mt-2 border-t border-line/60 pt-2">
-              <p className="text-[11.5px] leading-relaxed text-ink-muted">
-                {explanation}
-              </p>
-            </div>
-          )}
-          <div className="mt-2 flex items-center justify-between border-t border-line/60 pt-2 text-[10.5px] text-ink-subtle">
-            <span>All sources: {sourcesNote}</span>
-            <button
-              type="button"
-              className="group flex items-center gap-1 transition-colors hover:text-accent"
-            >
-              <span>View source data</span>
-              <ExternalLink className="h-2.5 w-2.5" strokeWidth={2.25} />
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
