@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   ArrowLeft,
   CalendarClock,
+  Mail,
 } from "lucide-react";
 import {
   matchInvestigation,
@@ -1045,6 +1046,16 @@ function CorrectionPrompt({
 
 // ─── Brief view (inline) ─────────────────────────────────
 
+// WhatsApp number is a placeholder — derive a plausible per-recipient number.
+function whatsappFor(name: string): string {
+  const digits =
+    Array.from(name)
+      .reduce((sum, c) => sum + c.charCodeAt(0), 0)
+      .toString()
+      .slice(-5);
+  return `+91 98${digits.slice(0, 3)} ${digits.slice(3, 5)}xxx`;
+}
+
 function BriefView({
   investigation,
   onBack,
@@ -1056,7 +1067,12 @@ function BriefView({
 }) {
   const [subject, setSubject] = useState(investigation.brief.subject);
   const [body, setBody] = useState(investigation.brief.body);
+  const [ownerNote, setOwnerNote] = useState("");
   const [attachEvidence, setAttachEvidence] = useState(true);
+  const [sendEmail, setSendEmail] = useState(true);
+  const [sendWhatsApp, setSendWhatsApp] = useState(true);
+  const whatsappNumber = whatsappFor(investigation.brief.to);
+  const canSend = sendEmail || sendWhatsApp;
 
   return (
     <div className="shimmer-in rounded-2xl border border-line bg-surface p-5">
@@ -1071,41 +1087,50 @@ function BriefView({
 
       <div className="mt-3 flex items-center gap-2">
         <span className="ai-gradient grid h-6 w-6 place-items-center rounded-md">
-          <Send className="h-3 w-3 text-white" strokeWidth={2.5} />
+          <Mail className="h-3 w-3 text-white" strokeWidth={2.5} />
         </span>
         <div>
           <div className="text-[15px] font-semibold text-ink leading-tight">
-            Draft manager brief
+            Draft note for {investigation.brief.to}
           </div>
           <div className="text-[11.5px] text-ink-muted">
-            RoamIQ wrote this based on the investigation. Edit anything before sending.
+            I&rsquo;ve drafted the findings. Add your comments below — I&rsquo;ll
+            send it as email and WhatsApp.
           </div>
         </div>
       </div>
 
       <div className="mt-5 space-y-4">
         <div>
-          <Label>To</Label>
-          <div className="rounded-xl border border-line bg-surface-muted/40 px-3.5 py-2.5">
+          <Label>Send to</Label>
+          <div className="rounded-xl border border-line px-3.5 py-3">
             <div className="text-[13.5px] font-semibold text-ink">
               {investigation.brief.to}
             </div>
             <div className="text-[12px] text-ink-muted">
               {investigation.brief.role}
             </div>
-            <div className="mt-1 text-[11.5px] text-ink-subtle">
-              {investigation.brief.contact}
+            <div className="mt-3 space-y-1.5">
+              <ChannelToggle
+                kind="email"
+                label="Email"
+                value={investigation.brief.contact}
+                checked={sendEmail}
+                onToggle={() => setSendEmail((s) => !s)}
+              />
+              <ChannelToggle
+                kind="whatsapp"
+                label="WhatsApp"
+                value={whatsappNumber}
+                checked={sendWhatsApp}
+                onToggle={() => setSendWhatsApp((s) => !s)}
+              />
             </div>
-            <div className="mt-2 flex items-center gap-1.5">
-              {investigation.brief.channels.map((c) => (
-                <span
-                  key={c}
-                  className="rounded-md bg-accent-softer px-1.5 py-0.5 text-[10px] font-medium text-accent-ink"
-                >
-                  {c}
-                </span>
-              ))}
-            </div>
+            {!canSend && (
+              <div className="mt-2 text-[11px] text-warning">
+                Pick at least one channel
+              </div>
+            )}
           </div>
         </div>
 
@@ -1120,7 +1145,12 @@ function BriefView({
         </div>
 
         <div>
-          <Label>Message</Label>
+          <div className="mb-1.5 flex items-center justify-between">
+            <Label>What I found</Label>
+            <span className="text-[10.5px] text-ink-subtle italic">
+              Edit freely — this is yours to send
+            </span>
+          </div>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -1129,7 +1159,23 @@ function BriefView({
           />
         </div>
 
-        <label className="flex items-start gap-2.5 rounded-xl border border-line bg-surface-muted/40 px-3.5 py-2.5 cursor-pointer">
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <Label>Your comments (optional)</Label>
+            <span className="text-[10.5px] text-ink-subtle italic">
+              Added at the top, in your voice
+            </span>
+          </div>
+          <textarea
+            value={ownerNote}
+            onChange={(e) => setOwnerNote(e.target.value)}
+            rows={3}
+            placeholder="Anything you want to add before this goes out — context, instructions, urgency, etc."
+            className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
+          />
+        </div>
+
+        <label className="flex items-start gap-2.5 rounded-xl border border-line px-3.5 py-2.5 cursor-pointer">
           <input
             type="checkbox"
             checked={attachEvidence}
@@ -1173,15 +1219,76 @@ function BriefView({
           </button>
           <button
             type="button"
-            onClick={onSend}
-            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all hover:scale-[1.02]"
+            onClick={canSend ? onSend : undefined}
+            disabled={!canSend}
+            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
           >
             <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
-            Send brief
+            {sendEmail && sendWhatsApp
+              ? "Send via Email + WhatsApp"
+              : sendEmail
+              ? "Send via Email"
+              : sendWhatsApp
+              ? "Send via WhatsApp"
+              : "Send"}
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+function ChannelToggle({
+  kind,
+  label,
+  value,
+  checked,
+  onToggle,
+}: {
+  kind: "email" | "whatsapp";
+  label: string;
+  value: string;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  const Icon = kind === "email" ? Mail : MessageCircle;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className={`group flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all ${
+        checked
+          ? "border-accent/40 bg-accent-softer"
+          : "border-line hover:border-accent/30"
+      }`}
+    >
+      <span
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${
+          checked
+            ? kind === "whatsapp"
+              ? "bg-positive-soft text-positive"
+              : "bg-accent-soft text-accent-ink"
+            : "bg-surface-muted text-ink-subtle"
+        }`}
+      >
+        <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[12.5px] font-semibold text-ink leading-tight">
+          {label}
+        </div>
+        <div className="text-[11px] text-ink-muted truncate">{value}</div>
+      </div>
+      <span
+        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
+          checked
+            ? "border-accent bg-accent text-white"
+            : "border-line-strong bg-surface"
+        }`}
+      >
+        {checked && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
+      </span>
+    </button>
   );
 }
 

@@ -8,7 +8,7 @@ import {
   ArrowUpRight,
   Play,
   Pause,
-  Phone,
+  Mail,
   Check,
   MessageCircle,
   ExternalLink,
@@ -363,7 +363,7 @@ type SignalTone = "critical" | "watch" | "positive";
 type SignalAction = {
   label: string;
   query: string;
-  icon: typeof Phone;
+  icon: typeof Mail;
   iconPosition?: "leading" | "trailing";
 };
 
@@ -386,7 +386,7 @@ type HeroSignalConfig = {
     explanation: string;
   };
   feedbackPrompt: string;
-  feedbackFollowUps: { label: string; query: string }[];
+  feedbackSuggestions: string[];
 };
 
 const TONE_TOKENS: Record<
@@ -422,9 +422,9 @@ const CRITICAL_SIGNAL: HeroSignalConfig = {
   ),
   actions: [
     {
-      label: "Connect to branch manager",
+      label: "Draft note for Priya",
       query: "Brief Priya about Ahmedabad Satellite this weekend",
-      icon: Phone,
+      icon: Mail,
     },
     {
       label: "Further investigation",
@@ -442,21 +442,10 @@ const CRITICAL_SIGNAL: HeroSignalConfig = {
     explanation: `I compared this Saturday's revenue, SLA, refund rate and ratings at ${ahmedabadOutlet.name} against the trailing 4-week baseline. The Saturday-only drop (−27% vs the last 5 Saturdays) sits 3.4 standard deviations below baseline — well past my anomaly threshold. I then cross-referenced your roster (two no-shows during the 7–9 PM peak) and the 17 weekend reviews (9 cited late delivery, 6 cited cold food).`,
   },
   feedbackPrompt: "Right call?",
-  feedbackFollowUps: [
-    {
-      label: "Set this week's priorities",
-      query:
-        "Help me set my priorities this week — what should I be watching across my outlets?",
-    },
-    {
-      label: "What's not working",
-      query:
-        "Tell me what hasn't been working at my outlets recently so I can decide what to focus on",
-    },
-    {
-      label: "Show a different angle",
-      query: "Show me a different angle on today besides Ahmedabad Satellite",
-    },
+  feedbackSuggestions: [
+    "I'm already on this — Priya was briefed yesterday",
+    "Not the most urgent thing this morning",
+    "Wrong angle — care more about repeat customers than refunds",
   ],
 };
 
@@ -483,10 +472,10 @@ const WATCH_SIGNAL: HeroSignalConfig = {
   ),
   actions: [
     {
-      label: "Brief both managers",
+      label: "Draft note for both managers",
       query:
         "Send a joint brief to Mehul (Vadodara) and Sneha (Pune Kothrud) about the refund spike",
-      icon: Phone,
+      icon: Mail,
     },
     {
       label: "Further investigation",
@@ -504,20 +493,10 @@ const WATCH_SIGNAL: HeroSignalConfig = {
     explanation: `I tracked refund rate at both outlets across the last 7 days against their 6-week baseline. Both are climbing in lockstep (Vadodara +0.5%, Pune +0.4%), driven by Swiggy delivery times stretching from 31 to 42 min over six weeks. I then read 11 refund tickets — 6 cite cold food, which the delivery delay explains. Roster data is partial for Vadodara, so confidence is medium not high.`,
   },
   feedbackPrompt: "Worth tracking?",
-  feedbackFollowUps: [
-    {
-      label: "Set an alert instead",
-      query:
-        "Set up an alert if refund rate hits 5% so I don't have to track this manually",
-    },
-    {
-      label: "Less urgent — skip",
-      query: "Skip the refund complaints — show me something else worth tracking",
-    },
-    {
-      label: "Show a different angle",
-      query: "Show me a different angle on what's worth watching this week",
-    },
+  feedbackSuggestions: [
+    "Already in flight — Mehul is on it",
+    "Surface this only if it crosses 1%",
+    "Roster data is too thin to trust this signal",
   ],
 };
 
@@ -563,20 +542,10 @@ const POSITIVE_SIGNAL: HeroSignalConfig = {
     explanation: `I analyzed 2,894 paneer wrap orders this week against the prior 4-week baseline. Sales up 22% w/w with a 37% first-time-buyer rate — almost certainly tied to the Swiggy Gujarat homepage feature my monitor caught from Monday. Repeat-order rate at 38% (2.7× menu average) suggests the lift is product-led, not just promo-driven, so it should hold past the feature window.`,
   },
   feedbackPrompt: "More like this?",
-  feedbackFollowUps: [
-    {
-      label: "Yes — show more wins",
-      query:
-        "Show me more things that are working well across my outlets",
-    },
-    {
-      label: "Skip celebrations",
-      query: "Skip the good news — only surface things I need to act on",
-    },
-    {
-      label: "Show a different angle",
-      query: "Show me a different angle on what's working this week",
-    },
+  feedbackSuggestions: [
+    "I want concerns first — only surface wins at end of day",
+    "Already pushing this promo — don't repeat",
+    "Show me which items are slipping instead",
   ],
 };
 
@@ -589,7 +558,18 @@ function HeroSignalCard({
 }) {
   const [whyOpen, setWhyOpen] = useState(false);
   const [feedback, setFeedback] = useState<"pending" | "yes" | "no">("pending");
+  const [note, setNote] = useState("");
   const tokens = TONE_TOKENS[config.tone];
+
+  const resetFeedback = () => {
+    setFeedback("pending");
+    setNote("");
+  };
+
+  const sendNote = () => {
+    const trimmed = note.trim();
+    if (trimmed) onAsk(trimmed);
+  };
 
   return (
     <div className="relative overflow-hidden rounded-[20px] border border-line bg-surface card-shadow-lg">
@@ -706,7 +686,7 @@ function HeroSignalCard({
                 type="button"
                 onClick={() => setFeedback("yes")}
                 aria-label="Helpful"
-                className="ml-1 grid h-6 w-6 place-items-center rounded text-ink-muted transition-colors hover:text-positive"
+                className="ml-1 grid h-6 w-6 place-items-center rounded text-ink-muted transition-all hover:text-accent hover:bg-accent-softer"
               >
                 <ThumbsUp className="h-3 w-3" strokeWidth={2.5} />
               </button>
@@ -714,7 +694,7 @@ function HeroSignalCard({
                 type="button"
                 onClick={() => setFeedback("no")}
                 aria-label="Not helpful"
-                className="grid h-6 w-6 place-items-center rounded text-ink-muted transition-colors hover:text-warning"
+                className="grid h-6 w-6 place-items-center rounded text-ink-muted transition-all hover:text-accent hover:bg-accent-softer"
               >
                 <ThumbsDown className="h-3 w-3" strokeWidth={2.5} />
               </button>
@@ -722,19 +702,31 @@ function HeroSignalCard({
           )}
 
           {feedback === "yes" && (
-            <span className="shimmer-in">
-              Thanks — I&rsquo;ll prioritise this.
-            </span>
+            <div className="flex items-center gap-1.5 shimmer-in">
+              <Check className="h-3 w-3 text-ink-muted" strokeWidth={2.5} />
+              <span>Thanks — noted.</span>
+              <button
+                type="button"
+                onClick={resetFeedback}
+                className="ml-1 underline-offset-2 text-ink-subtle transition-colors hover:text-ink hover:underline"
+              >
+                Undo
+              </button>
+            </div>
           )}
 
           {feedback === "no" && (
-            <button
-              type="button"
-              onClick={() => setFeedback("pending")}
-              className="shimmer-in underline-offset-2 transition-colors hover:text-ink hover:underline"
-            >
-              Undo
-            </button>
+            <div className="flex items-center gap-1.5 shimmer-in">
+              <Check className="h-3 w-3 text-ink-muted" strokeWidth={2.5} />
+              <span>Got it — help me tune it below.</span>
+              <button
+                type="button"
+                onClick={resetFeedback}
+                className="ml-1 underline-offset-2 text-ink-subtle transition-colors hover:text-ink hover:underline"
+              >
+                Undo
+              </button>
+            </div>
           )}
         </div>
 
@@ -775,17 +767,18 @@ function HeroSignalCard({
         )}
 
         {feedback === "no" && (
-          <div className="mt-2 shimmer-in">
-            <div className="mb-1.5 text-[10.5px] text-ink-muted">
-              Help me tune what comes next:
+          <div className="mt-2 rounded-lg border border-line bg-surface-muted/40 p-3 shimmer-in">
+            <div className="text-[11px] font-medium text-ink mb-2">
+              What didn&rsquo;t land?
             </div>
+
             <div className="flex items-center gap-1.5 flex-wrap">
               {config.feedbackFollowUps.map((f) => (
                 <button
                   key={f.label}
                   type="button"
                   onClick={() => onAsk(f.query)}
-                  className="group flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+                  className="group flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
                 >
                   <span>{f.label}</span>
                   <ArrowUpRight
@@ -794,6 +787,36 @@ function HeroSignalCard({
                   />
                 </button>
               ))}
+            </div>
+
+            <div className="mt-2.5 border-t border-line/60 pt-2.5">
+              <div className="text-[10.5px] text-ink-subtle mb-1.5">
+                Or add a suggestion in your own words:
+              </div>
+              <div className="flex items-end gap-2">
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                      sendNote();
+                    }
+                  }}
+                  placeholder="e.g. show me more outlets like Ahmedabad before the weekend"
+                  rows={2}
+                  className="flex-1 rounded-md border border-line bg-surface px-2.5 py-2 text-[12px] text-ink placeholder:text-ink-subtle resize-none focus:outline-none focus:border-accent/40 focus:shadow-[0_0_0_3px_rgba(59,130,246,0.08)]"
+                />
+                <button
+                  type="button"
+                  onClick={sendNote}
+                  disabled={!note.trim()}
+                  className="shrink-0 flex items-center gap-1 rounded-md bg-accent px-3 py-2 text-[11.5px] font-semibold text-white shadow-sm transition-all hover:bg-accent-hover disabled:bg-surface-muted disabled:text-ink-subtle disabled:cursor-not-allowed disabled:shadow-none"
+                >
+                  <span>Send</span>
+                  <ArrowUpRight className="h-3 w-3" strokeWidth={2.5} />
+                </button>
+              </div>
             </div>
           </div>
         )}

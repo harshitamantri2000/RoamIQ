@@ -9,7 +9,6 @@ import {
   Inbox,
   ArrowUpRight,
   Mail,
-  Phone,
   Truck,
   Megaphone,
   Clock,
@@ -238,7 +237,7 @@ function ActionRow({
           )}
           {item.channel && (
             <span className="flex items-center gap-1">
-              <Phone className="h-3 w-3" strokeWidth={2.25} />
+              <Send className="h-3 w-3" strokeWidth={2.25} />
               <span>{item.channel}</span>
             </span>
           )}

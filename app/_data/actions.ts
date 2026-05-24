@@ -37,7 +37,7 @@ export const ACTIONS: ActionItem[] = [
     title: "Joint brief — Mehul + Sneha (refund spike)",
     detail: "Vadodara + Pune Kothrud · 11 refund tickets · cold food",
     recipient: "Mehul Desai + Sneha Iyer",
-    channel: "Email",
+    channel: "Email + WhatsApp",
     createdAt: "Today · 8:44 am",
     investigationId: "refunds",
   },
