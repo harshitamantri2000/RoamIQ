@@ -540,6 +540,48 @@ Harshita`,
   },
 };
 
+// ─── No-data fallback ─────────────────────────────────────
+// Used when the user asks about an outlet or topic that has no mocked investigation
+// behind it. Better to be honest than to pretend the question maps to Ahmedabad.
+export const NO_DATA_INVESTIGATION: Investigation = {
+  id: "no-data",
+  answer:
+    "I don't have mocked data for this outlet or question yet. In this prototype, the detailed investigations live for Ahmedabad Satellite, refund trends at Vadodara + Pune Kothrud, and the paneer wrap surge.",
+  spokenSummary:
+    "No mocked data for that one in this prototype — try Ahmedabad Satellite, the refund trend, or the paneer wrap.",
+  confidence: "low",
+  confidenceChecks: ["This prototype ships with 3 seeded investigations only"],
+  sourcesNote: "No sources — this is a placeholder response.",
+  businessImpact: [],
+  outcomeSignal: "negative",
+  impactChain: [],
+  forecast: "",
+  options: [],
+  preventiveActions: [],
+  relatedQuestions: [
+    "Why did Ahmedabad Satellite drop 18% this weekend?",
+    "Why are refund complaints rising at Vadodara and Pune Kothrud?",
+    "Why is the paneer wrap selling so well this week?",
+  ],
+  brief: {
+    to: "",
+    role: "",
+    contact: "",
+    channels: [],
+    subject: "",
+    body: "",
+    checkpoint: "",
+    attachmentSummary: "",
+  },
+  day1: {
+    answer:
+      "I don't have mocked data for this outlet in the prototype dataset yet.",
+    spokenSummary: "No mocked data for this one in the prototype.",
+    confidence: "low",
+    caveat: "Prototype only seeds three investigations.",
+  },
+};
+
 export function matchInvestigation(query: string): Investigation {
   const q = query.toLowerCase();
   if (q.includes("ahmedabad") || q.includes("karan") || q.includes("sla"))
@@ -548,5 +590,5 @@ export function matchInvestigation(query: string): Investigation {
     return INVESTIGATIONS.refunds;
   if (q.includes("paneer") || q.includes("promo") || q.includes("feature"))
     return INVESTIGATIONS.paneer;
-  return INVESTIGATIONS.ahmedabad;
+  return NO_DATA_INVESTIGATION;
 }

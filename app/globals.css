@@ -1,5 +1,28 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────
+   TYPE SCALE — only these 7 sizes should be used in app code.
+   Any other text-[Npx] is non-conformant and should be normalised.
+
+     text-[28px]    display   hero stats, biggest number on the page
+     text-[24px]    h1        page H1, chain stat numbers
+     text-[20px]    h2        card headlines, hero sentence
+     text-[15px]    h3        modal/panel section headers
+     text-[13px]    body      default text, button labels, list rows
+     text-[11px]    meta      captions, metric labels, secondary
+     text-[10.5px]  kicker    UPPERCASE TRACKING LABELS
+
+   COLOR SCALE — semantic tokens defined below in :root.
+     text-ink          primary text (heaviest)
+     text-ink-muted    secondary text
+     text-ink-subtle   tertiary text, captions
+     text-accent       interactive accent (links, primary CTA fill)
+     text-accent-ink   darker accent for badges
+     text-positive     up trend / good news
+     text-warning      watch / caution
+     text-negative     critical / loss
+   ───────────────────────────────────────────────────────── */
+
 :root {
   /* Premium Horizon Blue — deeper, more trustworthy */
   --color-canvas: #FFFFFF;
@@ -74,6 +97,10 @@ body {
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 .tabular {

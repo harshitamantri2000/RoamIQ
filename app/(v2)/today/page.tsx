@@ -4,7 +4,7 @@
  * Type scale for /today (only these 6 sizes — any others should be replaced):
  *   text-[28px]   display    hero numbers (−18%, −₹1.8L) — just one tier above heading
  *   text-[24px]   heading    page title, chain-stat numbers (₹5.2L, +1.0%)
- *   text-[18px]   subhead    hero outlet name, status pip numbers (1 / 2 / 9)
+ *   text-[20px]   subhead    hero outlet name, status pip numbers (1 / 2 / 9)
  *   text-[13px]   body       body text, button labels, list-row titles, descriptions
  *   text-[11px]   meta       metric labels, secondary text, factor chips, confidence
  *   text-[10.5px] kicker     uppercase tracking labels (UPPERCASE SECTION LABELS)
@@ -13,7 +13,6 @@
 import {
   Play,
   Pause,
-  Mail,
   Check,
   RotateCcw,
   ThumbsUp,
@@ -31,41 +30,69 @@ import {
   totalToday,
   totalTarget,
   totalSameDayLastWeek,
-  outletsByStatus,
   type Outlet,
 } from "@/app/_data/outlets";
-import { INVESTIGATIONS, type Confidence } from "@/app/_data/investigations";
+import { INVESTIGATIONS } from "@/app/_data/investigations";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+// ─── Button styles ────────────────────────────────────────
+// Two button patterns, used across the whole page.
+//   PRIMARY_BTN  → brand accent. One per surface, for the headline action.
+//   SECONDARY_BTN → outlined neutral. For save/cancel/secondary actions across the app.
+
+const PRIMARY_BTN =
+  "group inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-accent-hover";
+
+const SECONDARY_BTN =
+  "group inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink";
 import { useChatPanel } from "../_components/chat-panel-context";
 
 // ─── Page ────────────────────────────────────────────────
 
 export default function TodayPage() {
-  const { openChat } = useChatPanel();
+  const { openChat, openBrief, isOpen, setMode } = useChatPanel();
   const askChat = (q: string) => openChat(q);
 
+  useEffect(() => {
+    setMode("day15");
+  }, [setMode]);
+
   return (
-    <div className="@container mx-auto w-full max-w-[1280px] px-8 pt-6 pb-16">
+    <div className="@container mx-auto w-full max-w-[1280px] px-8 pt-5 pb-5 @4xl:flex @4xl:h-full @4xl:flex-col">
       <GreetingHeader />
 
-      {/* Section 1: chain stats — 3-cell strip (today's revenue, vs last week, status counts) */}
+      {/* Chain stats: 2-box strip at the top — sales-vs-target + outlet status. */}
       <ChainStatsStrip />
 
-      {/* Sections 2, 3, 4: hero (left) + secondary signals + top movers (right rail).
-         Right rail is balanced dynamically — when "Also worth knowing" has fewer signals,
-         "Worth a glance" expands its row cap to fill the same vertical space as the hero. */}
-      <div className="mt-6 grid grid-cols-1 gap-5 @4xl:grid-cols-[1.55fr_1fr] @4xl:items-stretch">
-        <div>
-          <ColumnLabel label="One thing worth your attention" tone="critical" />
-          <HeroSignal config={CRITICAL_SIGNAL} onAsk={askChat} />
+      {/* Hero (left) + trending + your outlets (right rail).
+         When chat is closed: 2-col fills viewport, no page scroll.
+         When chat is open: forced to 1-col stack — Act on this → Trending → Outlets. */}
+      <div
+        className={
+          isOpen
+            ? "mt-4 grid grid-cols-1 gap-5"
+            : "mt-4 grid grid-cols-1 gap-5 @4xl:grid-cols-[1.55fr_1fr] @4xl:items-stretch @4xl:flex-1 @4xl:min-h-0"
+        }
+      >
+        <div className="flex flex-col">
+          <ColumnLabel label="Act on this" tone="critical" />
+          <div className="flex-1">
+            <HeroSignal
+              config={CRITICAL_SIGNAL}
+              onAsk={askChat}
+              onDraftBrief={openBrief}
+            />
+          </div>
         </div>
         <div className="flex flex-col gap-5">
           <div>
-            <ColumnLabel label="Also worth knowing" tone="neutral" />
+            <ColumnLabel label="Trending" tone="neutral" />
             <SecondarySignalsCard signals={ALSO_SIGNALS} onAsk={askChat} />
           </div>
           <div className="flex flex-1 flex-col">
             <ColumnLabel
-              label="Worth a glance"
+              label="Your outlets"
               tone="neutral"
               action={
                 <button
@@ -88,6 +115,7 @@ export default function TodayPage() {
           </div>
         </div>
       </div>
+
     </div>
   );
 }
@@ -137,9 +165,12 @@ function GreetingHeader() {
   return (
     <div className="flex items-center justify-between gap-6 flex-wrap">
       <div className="min-w-0">
-        <h1 className="text-[24px] font-semibold tracking-[-0.02em] leading-[1.15] text-ink">
-          Today
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-[24px] font-semibold tracking-[-0.02em] leading-[1.15] text-ink">
+            Today
+          </h1>
+          <DayToggle />
+        </div>
         <p className="mt-1.5 text-[13px] text-ink-muted">
           Monday, 21 May · across 12 outlets · synced 8:42 am
         </p>
@@ -149,98 +180,84 @@ function GreetingHeader() {
   );
 }
 
-// ─── Chain stats strip (section 1) ────────────────────────
-// 3-cell stats row. Just numbers — clean, no signal mixing. Each cell tells one thing.
+// Demo-only toggle between the Day-1 and Day-15 (this page) versions of /today.
+function DayToggle() {
+  const pathname = usePathname();
+  const isDay1 = pathname === "/today-day1";
+  return (
+    <div className="inline-flex items-center gap-0.5 rounded-full border border-line bg-surface p-0.5">
+      <Link
+        href="/today-day1"
+        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+          isDay1
+            ? "bg-accent text-white"
+            : "text-ink-subtle hover:text-ink"
+        }`}
+      >
+        Day 1
+      </Link>
+      <Link
+        href="/today"
+        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+          !isDay1
+            ? "bg-accent text-white"
+            : "text-ink-subtle hover:text-ink"
+        }`}
+      >
+        Day 15
+      </Link>
+    </div>
+  );
+}
+
+// ─── Chain stats strip (top anchor) ────────────────────────
+// Single-box top strip: Overall sales today + increment badge.
+// Outlet status counts removed — already implicit in the hero (1 critical),
+// Trending (watches), and Your outlets sections below.
 
 function ChainStatsStrip() {
   const vsLastWeek =
     ((totalToday - totalSameDayLastWeek) / totalSameDayLastWeek) * 100;
   const positiveDelta = vsLastWeek >= 0;
-  const critical = outletsByStatus("critical").length;
-  const watch = outletsByStatus("watch").length;
-  const healthy = outletsByStatus("healthy").length;
 
   return (
-    <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-surface card-shadow">
-      <div className="grid grid-cols-1 divide-y divide-line/70 @md:grid-cols-3 @md:divide-y-0 @md:divide-x">
-        <div className="px-6 py-4">
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-            Your chain today
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="tabular text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink">
-              {formatRupees(totalToday)}
-            </span>
-            <span className="tabular text-[11px] text-ink-muted">
-              of {formatRupees(totalTarget)} target
-            </span>
-          </div>
-        </div>
-
-        <div className="px-6 py-4">
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-            vs last Monday
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span
-              className={`tabular text-[24px] font-semibold leading-none tracking-[-0.02em] ${
-                positiveDelta ? "text-positive" : "text-negative"
-              }`}
-            >
-              {positiveDelta ? "+" : ""}
-              {vsLastWeek.toFixed(1)}%
-            </span>
-            <span className="text-[11px] text-ink-muted">
-              ₹{((totalToday - totalSameDayLastWeek) / 1000).toFixed(0)}K {positiveDelta ? "ahead" : "behind"}
-            </span>
-          </div>
-        </div>
-
-        <div className="px-6 py-4">
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-            Across 12 outlets
-          </div>
-          <div className="mt-2 flex items-center gap-4">
-            <StatPip count={critical} tone="critical" label="needs you" />
-            <StatPip count={watch} tone="watch" label="watch" />
-            <StatPip count={healthy} tone="healthy" label="healthy" />
-          </div>
-        </div>
+    <div className="mt-5 rounded-2xl border border-line bg-surface px-6 py-4">
+      <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+        Overall sales today
+      </div>
+      <div className="mt-2 flex items-baseline gap-3 flex-wrap">
+        <span className="tabular text-[24px] font-semibold leading-none tracking-[-0.02em] text-ink">
+          {formatRupees(totalToday)}
+        </span>
+        <span className="tabular text-[11px] text-ink-muted">
+          of {formatRupees(totalTarget)} target
+        </span>
+        <IncrementBadge delta={vsLastWeek} positive={positiveDelta} />
       </div>
     </div>
   );
 }
 
-function StatPip({
-  count,
-  tone,
-  label,
-}: {
-  count: number;
-  tone: "critical" | "watch" | "healthy";
-  label: string;
-}) {
-  const dim = count === 0;
-  const dot =
-    tone === "critical"
-      ? "bg-negative"
-      : tone === "watch"
-      ? "bg-warning"
-      : "bg-positive";
-  const text =
-    tone === "critical"
-      ? "text-negative"
-      : tone === "watch"
-      ? "text-warning"
-      : "text-positive";
+// ─── Increment badge ──────────────────────────────────────
+// Small pill showing the delta vs last week. Quiet enough that the chain total stays
+// the focus, but coloured so the direction is obvious at a glance.
+
+function IncrementBadge({ delta, positive }: { delta: number; positive: boolean }) {
+  const Glyph = positive ? ArrowUpRight : ArrowDownRight;
+  const tone = positive
+    ? "bg-positive/10 text-positive"
+    : "bg-negative/10 text-negative";
   return (
-    <div className={`flex items-center gap-1.5 ${dim ? "opacity-40" : ""}`}>
-      <span className={`inline-block h-1.5 w-1.5 rounded-full ${dot}`} />
-      <span className={`tabular text-[18px] font-semibold leading-none ${text}`}>
-        {count}
+    <span
+      className={`tabular inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}
+      title="vs last Monday"
+    >
+      <Glyph className="h-3 w-3" strokeWidth={2.5} />
+      <span>
+        {positive ? "+" : ""}
+        {delta.toFixed(1)}% vs last Mon
       </span>
-      <span className="text-[11px] text-ink-muted">{label}</span>
-    </div>
+    </span>
   );
 }
 
@@ -325,18 +342,25 @@ function SecondarySignalRow({
   onAsk: (q: string) => void;
   isFirst: boolean;
 }) {
-  const dot = signal.tone === "watch" ? "bg-warning" : "bg-positive";
-  const text = signal.tone === "watch" ? "text-warning" : "text-positive";
+  const isWatch = signal.tone === "watch";
+  const text = isWatch ? "text-warning" : "text-positive";
+  const glyphBg = isWatch ? "bg-warning/12 text-warning" : "bg-positive/12 text-positive";
+  const Glyph = isWatch ? ArrowDownRight : Sparkles;
 
   return (
     <button
       type="button"
       onClick={() => onAsk(signal.query)}
-      className={`group flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-accent-softer/30 ${
+      className={`group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent-softer/30 ${
         !isFirst ? "border-t border-line/60" : ""
       }`}
     >
-      <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+      <span
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${glyphBg}`}
+        aria-hidden
+      >
+        <Glyph className="h-3.5 w-3.5" strokeWidth={2.25} />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13px] font-semibold leading-tight text-ink">
           {signal.title}
@@ -362,6 +386,7 @@ function SecondarySignalRow({
 
 type SignalConfig = {
   outletName: string;
+  headline: string;
   occasion: string;
   metric: string;
   metricLabel: string;
@@ -371,9 +396,8 @@ type SignalConfig = {
   factors: string[];
   primaryAction: { label: string; query: string };
   secondaryAction: { label: string; query: string };
-  confidence: Confidence;
-  confidenceScore: number;
   sourcesShort: string;
+  confidenceScore: number;
   checks: string[];
   explanation: string;
   feedbackSuggestions: string[];
@@ -381,25 +405,25 @@ type SignalConfig = {
 
 const CRITICAL_SIGNAL: SignalConfig = {
   outletName: "Ahmedabad Satellite",
+  headline: "Ahmedabad Satellite needs your help this morning.",
   occasion: "Saturday weekend",
   metric: "−18%",
   metricLabel: "weekend sales",
   loss: "−₹1.8L",
-  lossLabel: "estimated revenue lost",
+  lossLabel: "revenue lost",
   cause:
     "Saturday dinner broke down. Two kitchen staff didn't show, delivery hit 56 min, and refunds spiked from 3% to 11%.",
   factors: ["Staffing", "Delivery", "Refunds"],
   primaryAction: {
-    label: "Investigate with RoamIQ",
+    label: "Find out what happened",
     query: "Why did Ahmedabad Satellite drop 18% this weekend?",
   },
   secondaryAction: {
-    label: "Draft brief for Priya",
+    label: "draft Priya's brief",
     query: "Brief Priya about Ahmedabad Satellite this weekend",
   },
-  confidence: "high",
-  confidenceScore: 92,
   sourcesShort: "POS · Swiggy · Roster",
+  confidenceScore: 92,
   checks: INVESTIGATIONS.ahmedabad.confidenceChecks,
   explanation:
     "I compared this Saturday at Ahmedabad Satellite against the trailing 4-week baseline. The Saturday-only drop (−27% vs the last 5 Saturdays) sits 3.4 standard deviations below baseline. I then cross-referenced your roster (two no-shows during the 7–9 PM peak) and the 17 weekend reviews (9 cited late delivery, 6 cited cold food).",
@@ -413,117 +437,113 @@ const CRITICAL_SIGNAL: SignalConfig = {
 function HeroSignal({
   config,
   onAsk,
+  onDraftBrief,
 }: {
   config: SignalConfig;
   onAsk: (q: string) => void;
+  onDraftBrief: (q: string) => void;
 }) {
   const [whyOpen, setWhyOpen] = useState(false);
   const feedback = useAIFeedback(`hero-signal:${config.outletName}`);
-  const ct = CONFIDENCE_TOKENS[config.confidence];
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line bg-surface card-shadow-lg">
-      {/* Subtle critical wash in the top-right corner */}
-      <div className="pointer-events-none absolute -top-24 -right-20 h-64 w-64 rounded-full bg-negative/10 blur-3xl" />
+    <div className="relative h-full overflow-hidden rounded-3xl border border-negative/20 bg-surface">
+      {/* Focused critical accent — single red marker in the top-left,
+         replaces the previous full-card red wash. */}
+      <div className="pointer-events-none absolute left-0 top-6 h-14 w-1 rounded-r-full bg-negative" />
 
-      <div className="relative px-8 pt-7 pb-7">
-        {/* Top row: outlet + occasion */}
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-ink leading-none">
-            {config.outletName}
-          </h2>
-          <span className="text-[13px] text-ink-muted">{config.occasion}</span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <span className="pulse-dot inline-block h-1.5 w-1.5 rounded-full bg-negative" />
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-negative">
-              Critical
-            </span>
-          </div>
-        </div>
+      <div className="relative flex h-full flex-col px-7 pt-6 pb-5">
+        {/* Headline sentence — leads with what's wrong, in Harshita's voice */}
+        <h2 className="text-[20px] font-semibold tracking-[-0.015em] leading-[1.3] text-ink max-w-[520px]">
+          {config.headline}
+        </h2>
 
-        {/* Two big numbers — the only stat block on the page */}
-        <div className="mt-7 grid grid-cols-2 gap-8 max-w-[480px]">
-          <div>
-            <div className="tabular text-[28px] font-semibold leading-none tracking-[-0.025em] text-negative">
+        {/* Inline metrics — two stat blocks split by a faint vertical divider for breathing. */}
+        <div className="mt-4 flex items-stretch flex-wrap gap-y-2">
+          <div className="flex items-baseline gap-2 pr-6">
+            <span className="tabular text-[28px] font-semibold leading-none tracking-[-0.02em] text-negative">
               {config.metric}
-            </div>
-            <div className="mt-2 text-[11px] text-ink-muted">
-              {config.metricLabel}
-            </div>
+            </span>
+            <span className="text-[11px] text-ink-muted">{config.metricLabel}</span>
           </div>
-          <div>
-            <div className="tabular text-[28px] font-semibold leading-none tracking-[-0.025em] text-ink">
+          <div className="w-px self-stretch bg-line/70" aria-hidden />
+          <div className="flex items-baseline gap-2 pl-6">
+            <span className="tabular text-[28px] font-semibold leading-none tracking-[-0.02em] text-ink">
               {config.loss}
-            </div>
-            <div className="mt-2 text-[11px] text-ink-muted">
-              {config.lossLabel}
-            </div>
+            </span>
+            <span className="text-[11px] text-ink-muted">{config.lossLabel}</span>
           </div>
         </div>
 
-        {/* The single cause sentence */}
-        <p className="mt-7 text-[13px] leading-[1.55] text-ink max-w-[600px]">
+        {/* Cause — the single explanation of why */}
+        <p className="mt-5 text-[13px] leading-[1.55] text-ink-muted max-w-[600px]">
           {config.cause}
         </p>
 
-        {/* Factor chips — tiny, low-key */}
-        <div className="mt-4 flex items-center gap-1.5 flex-wrap">
-          {config.factors.map((f) => (
-            <span
-              key={f}
-              className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink-muted"
-            >
-              {f}
-            </span>
-          ))}
+        {/* Recurring-pattern callout — the Day-15 personalisation moment:
+           something a Day-1 product literally cannot say. */}
+        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning-soft/40 px-3 py-1">
+          <RotateCcw className="h-3 w-3 text-warning" strokeWidth={2.5} />
+          <span className="text-[11px] font-medium text-ink">
+            Recurring · 3rd time Karan no-showed on a Saturday this quarter
+          </span>
         </div>
 
-        {/* Primary + secondary actions */}
-        <div className="mt-6 flex items-center gap-2 flex-wrap">
+        {/* Primary CTA (brand accent) + demoted secondary link */}
+        <div className="mt-7 flex items-center gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => onAsk(config.primaryAction.query)}
-            className="group flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-white transition-all hover:bg-ink/90"
+            className={PRIMARY_BTN}
           >
-            <Sparkles className="h-3.5 w-3.5" strokeWidth={2.25} />
             <span>{config.primaryAction.label}</span>
             <ArrowRight
               className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
               strokeWidth={2.25}
             />
           </button>
-          <button
-            type="button"
-            onClick={() => onAsk(config.secondaryAction.query)}
-            className="group flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2.5 text-[13px] font-medium text-ink transition-colors hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
-          >
-            <Mail className="h-3.5 w-3.5" strokeWidth={2.25} />
-            <span>{config.secondaryAction.label}</span>
-          </button>
+          <span className="text-[11px] text-ink-subtle">
+            or{" "}
+            <button
+              type="button"
+              onClick={() => onDraftBrief(config.secondaryAction.query)}
+              className="font-medium text-accent underline-offset-2 transition-colors hover:text-accent-hover hover:underline"
+            >
+              {config.secondaryAction.label}
+            </button>
+          </span>
         </div>
 
-        {/* Trust footer — quiet, expandable */}
-        <div className="mt-7 pt-5 border-t border-line/70">
-          <div className="flex items-center gap-2 text-[11px] flex-wrap">
-            <span className={`inline-block h-1.5 w-1.5 rounded-full ${ct.dot}`} />
-            <span className="text-ink-muted">Confidence</span>
-            <span className={`tabular font-semibold ${ct.score}`}>
-              {config.confidenceScore}%
-            </span>
-            <span className="text-ink-subtle">·</span>
-            <span className="text-ink-subtle">{config.sourcesShort}</span>
+        {/* Spacer pushes trust footer to the bottom so the card matches right-rail height */}
+        <div className="flex-1 min-h-3" />
+
+        {/* Trust footer — AI confidence (collapsible) on the left,
+           Was this useful? on the right. Wraps cleanly into two left-aligned
+           rows on narrow widths (e.g. when the chat panel is open). */}
+        <div className="border-t border-line/50 pt-3">
+          <div className="flex items-center justify-between gap-x-3 gap-y-2 text-[11px] flex-wrap">
             <button
               type="button"
               onClick={() => setWhyOpen((s) => !s)}
-              className="ml-auto flex items-center gap-0.5 font-medium text-accent transition-colors hover:text-accent-hover"
+              className="group flex shrink-0 items-center gap-1.5 text-ink-subtle transition-colors hover:text-ink"
               aria-expanded={whyOpen}
             >
-              <span>{whyOpen ? "Hide why" : "See why"}</span>
+              <span className="font-medium text-ink-muted">AI confidence</span>
+              <span className="tabular font-semibold text-ink">
+                {config.confidenceScore}%
+              </span>
+              <span className="text-ink-subtle">·</span>
+              <span className="font-medium text-accent transition-colors group-hover:text-accent-hover">
+                Why?
+              </span>
               <ChevronDown
-                className={`h-3 w-3 transition-transform ${whyOpen ? "rotate-180" : ""}`}
-                strokeWidth={2.25}
+                className={`h-3 w-3 text-accent transition-transform ${
+                  whyOpen ? "rotate-180" : ""
+                }`}
+                strokeWidth={2.5}
               />
             </button>
+            <AIFeedbackRow prompt="Was this useful?" api={feedback} />
           </div>
 
           {whyOpen && (
@@ -542,13 +562,12 @@ function HeroSignal({
               <p className="mt-2.5 text-[13px] leading-relaxed text-ink-muted max-w-[640px]">
                 {config.explanation}
               </p>
+              <p className="mt-2.5 text-[11px] text-ink-subtle">
+                Cross-checked {config.sourcesShort}
+              </p>
             </div>
           )}
 
-          {/* Feedback — even more low-key, only opens if user wants to give it */}
-          <div className="mt-3 text-[11px] text-ink-subtle">
-            <AIFeedbackRow prompt="Was this useful?" api={feedback} />
-          </div>
           <AIFeedbackPanel
             suggestions={config.feedbackSuggestions}
             api={feedback}
@@ -573,13 +592,6 @@ type SecondarySignal = {
 // The list of "also worth knowing" signals. The component handles 0, 1, N, or many.
 // Add or remove entries here — the section's empty state and overflow logic adapt.
 const ALSO_SIGNALS: SecondarySignal[] = [
-  {
-    tone: "watch",
-    title: "Refunds rising",
-    detail: "Vadodara + Pune Kothrud · 6 of 11 refunds cite cold food",
-    metric: "+0.4% · ₹40K",
-    query: "Why are refund complaints rising at Vadodara and Pune Kothrud?",
-  },
   {
     tone: "positive",
     title: "Paneer wrap is selling",
@@ -670,13 +682,14 @@ function NotableMovers({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-surface card-shadow overflow-hidden">
+    <div className="rounded-2xl border border-line bg-surface card-shadow overflow-hidden pb-1">
       <div>
         {movers.map(({ outlet, delta }, i) => (
           <OutletRow
             key={outlet.id}
             outlet={outlet}
             delta={delta}
+            rank={i + 1}
             isFirst={i === 0}
             onClick={() => onAsk(`Tell me about ${outlet.name} right now`)}
           />
@@ -713,11 +726,13 @@ function NotableMovers({
 function OutletRow({
   outlet,
   delta,
+  rank,
   isFirst,
   onClick,
 }: {
   outlet: Outlet;
   delta: number;
+  rank: number;
   isFirst: boolean;
   onClick: () => void;
 }) {
@@ -728,31 +743,24 @@ function OutletRow({
     ? "text-negative"
     : "text-warning";
 
-  const dotCls =
-    outlet.status === "critical"
-      ? "bg-negative"
-      : outlet.status === "watch"
-      ? "bg-warning"
-      : "bg-positive";
-
   const Arrow = positive ? ArrowUpRight : ArrowDownRight;
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`group flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-accent-softer/30 ${
+      className={`group flex w-full items-center gap-3 px-4 py-1.5 text-left transition-colors hover:bg-accent-softer/30 ${
         !isFirst ? "border-t border-line/60" : ""
       }`}
     >
-      <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${dotCls}`} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-semibold text-ink leading-tight">
-          {outlet.name}
-        </div>
-        <div className="mt-0.5 truncate text-[10.5px] text-ink-subtle leading-tight">
-          {outlet.manager}
-        </div>
+      <span
+        className="tabular w-4 shrink-0 text-center text-[11px] font-semibold text-ink-subtle"
+        aria-hidden
+      >
+        {rank}
+      </span>
+      <div className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink leading-tight">
+        {outlet.name}
       </div>
       <div className={`flex shrink-0 items-center gap-0.5 ${deltaCls}`}>
         <Arrow className="h-3 w-3" strokeWidth={2.5} />
@@ -816,8 +824,9 @@ function BriefPlayer() {
   const phrase = BRIEF_PHRASES[Math.min(Math.floor(progress / 25), 3)];
 
   // Shared shell — fixed width + min-height so the page layout never shifts between states.
+  // Subtle treatment: no shadow, lighter border, ai-gradient reserved for active states.
   const shellBase =
-    "w-[340px] h-[68px] rounded-2xl border px-3 py-2.5 card-shadow flex items-center gap-2.5 transition-colors";
+    "w-[320px] h-[60px] rounded-xl border px-3 py-2 flex items-center gap-2.5 transition-colors";
 
   // ── Idle ───────────────────────────────────────────────
   if (state === "idle") {
@@ -825,16 +834,16 @@ function BriefPlayer() {
       <button
         type="button"
         onClick={() => setState("playing")}
-        className={`group ${shellBase} border-line bg-surface text-left hover:border-accent/40 hover:bg-accent-softer/40`}
+        className={`group ${shellBase} border-line/70 bg-surface/60 text-left hover:border-accent/40 hover:bg-accent-softer/40`}
       >
-        <span className="ai-gradient grid h-10 w-10 shrink-0 place-items-center rounded-full text-white">
-          <AudioLines className="h-4 w-4" strokeWidth={2.5} />
+        <span className="ai-gradient grid h-8 w-8 shrink-0 place-items-center rounded-full text-white">
+          <AudioLines className="h-3.5 w-3.5" strokeWidth={2.5} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-semibold leading-tight text-ink">
-            Listen to morning brief
+            Listen to brief
           </div>
-          <div className="mt-0.5 text-[11px] leading-tight text-ink-subtle">
+          <div className="mt-0.5 text-[10.5px] leading-tight text-ink-subtle">
             45-sec voice summary across all outlets
           </div>
         </div>
@@ -845,17 +854,17 @@ function BriefPlayer() {
   // ── Playing / Paused ───────────────────────────────────
   if (state === "playing" || state === "paused") {
     return (
-      <div className={`${shellBase} border-accent/30 bg-accent-softer`}>
+      <div className={`${shellBase} border-accent/30 bg-accent-softer/70`}>
         <button
           type="button"
           onClick={() => setState((s) => (s === "playing" ? "paused" : "playing"))}
-          className="ai-gradient grid h-10 w-10 shrink-0 place-items-center rounded-full text-white"
+          className="ai-gradient grid h-8 w-8 shrink-0 place-items-center rounded-full text-white"
           aria-label={state === "playing" ? "Pause" : "Resume"}
         >
           {state === "playing" ? (
-            <Pause className="h-4 w-4" strokeWidth={2.5} />
+            <Pause className="h-3.5 w-3.5" strokeWidth={2.5} />
           ) : (
-            <Play className="h-4 w-4 translate-x-[1px]" strokeWidth={2.5} />
+            <Play className="h-3.5 w-3.5 translate-x-[1px]" strokeWidth={2.5} />
           )}
         </button>
         <div className="min-w-0 flex-1">
@@ -897,9 +906,9 @@ function BriefPlayer() {
   // ── Done ───────────────────────────────────────────────
   // Compact one-row layout: ✓ Brief done · 👍 / 👎 · Replay. No expanding panels.
   return (
-    <div className={`${shellBase} border-line bg-surface shimmer-in`}>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-positive-soft text-positive">
-        <Check className="h-4 w-4" strokeWidth={2.5} />
+    <div className={`${shellBase} border-line/70 bg-surface/60 shimmer-in`}>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-positive-soft text-positive">
+        <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold leading-tight text-ink">
@@ -1156,32 +1165,6 @@ function AIFeedbackPanel({
     </div>
   );
 }
-
-// ─── Confidence tokens ────────────────────────────────────
-
-const CONFIDENCE_TOKENS: Record<
-  Confidence,
-  { label: string; dot: string; text: string; score: string }
-> = {
-  high: {
-    label: "High confidence",
-    dot: "bg-positive",
-    text: "text-ink",
-    score: "text-positive",
-  },
-  medium: {
-    label: "Some uncertainty",
-    dot: "bg-warning",
-    text: "text-ink",
-    score: "text-warning",
-  },
-  low: {
-    label: "Limited data",
-    dot: "bg-ink-subtle",
-    text: "text-ink-muted",
-    score: "text-ink-muted",
-  },
-};
 
 // ─── Utilities ────────────────────────────────────────────
 

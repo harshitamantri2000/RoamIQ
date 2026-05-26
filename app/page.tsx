@@ -640,10 +640,10 @@ export default function Home() {
               className="group mb-6 flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-softer px-4 py-2.5 transition-all hover:border-accent/50"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="rounded-md bg-surface px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                <span className="rounded-md bg-surface px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                   Legacy view
                 </span>
-                <span className="text-[12.5px] text-ink truncate">
+                <span className="text-[13px] text-ink truncate">
                   You&rsquo;re looking at the previous design.{" "}
                   <span className="font-semibold">Open the new RoamIQ →</span>
                 </span>
@@ -655,7 +655,7 @@ export default function Home() {
             </a>
 
             <section className="mb-8">
-              <h1 className="text-[34px] font-semibold tracking-[-0.02em] leading-[1.05] text-ink">
+              <h1 className="text-[28px] font-semibold tracking-[-0.02em] leading-[1.05] text-ink">
                 Good morning, Harshita
               </h1>
               <p className="mt-2.5 text-[13px] text-ink-muted tabular">
@@ -719,7 +719,7 @@ function SiteHeader() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            className="flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition-colors hover:border-accent/30 hover:text-ink"
+            className="flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-accent/30 hover:text-ink"
             aria-label="Change language"
           >
             <span>EN</span>
@@ -727,7 +727,7 @@ function SiteHeader() {
           </button>
           <a
             href="/today"
-            className="flex items-center gap-1.5 rounded-full ai-gradient px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-[0_2px_8px_rgba(59,130,246,0.25)] transition-all hover:scale-[1.03]"
+            className="flex items-center gap-1.5 rounded-full ai-gradient px-2.5 py-1 text-[11px] font-semibold text-white shadow-[0_2px_8px_rgba(59,130,246,0.25)] transition-all hover:scale-[1.03]"
             aria-label="Try the new design"
           >
             <Sparkles className="h-3 w-3" strokeWidth={2.5} />
@@ -735,7 +735,7 @@ function SiteHeader() {
           </a>
           <a
             href="/onboarding"
-            className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition-colors hover:border-accent/30 hover:text-ink"
+            className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-accent/30 hover:text-ink"
             aria-label="Restart onboarding"
           >
             <span>Restart setup</span>
@@ -810,15 +810,15 @@ function CriticalCard({
               </span>
               <span className="pulse-dot inline-block h-1.5 w-1.5 rounded-full bg-negative" />
             </div>
-            <span className="tabular text-[18px] font-semibold text-negative">
+            <span className="tabular text-[20px] font-semibold text-negative">
               {metric}
             </span>
           </div>
 
-          <div className="mt-1 text-[17px] font-semibold leading-snug text-ink">
+          <div className="mt-1 text-[15px] font-semibold leading-snug text-ink">
             {title}
           </div>
-          <div className="mt-0.5 text-[13.5px] leading-snug text-ink-muted">
+          <div className="mt-0.5 text-[13px] leading-snug text-ink-muted">
             {detail}
           </div>
 
@@ -833,7 +833,7 @@ function CriticalCard({
                 </span>
               ))}
             </div>
-            <span className="flex items-center gap-1 text-[12.5px] font-semibold text-negative">
+            <span className="flex items-center gap-1 text-[13px] font-semibold text-negative">
               Investigate
               <ArrowUpRight
                 className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -873,14 +873,14 @@ function AnomalyCard({
       </div>
 
       <div
-        className={`mb-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${t.kickerText}`}
+        className={`mb-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] ${t.kickerText}`}
       >
         {kicker}
       </div>
-      <div className="text-[14px] font-medium leading-snug text-ink">
+      <div className="text-[13px] font-medium leading-snug text-ink">
         {title}
       </div>
-      <div className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">
+      <div className="mt-0.5 text-[13px] leading-snug text-ink-muted">
         {detail}
       </div>
 
@@ -889,7 +889,7 @@ function AnomalyCard({
           {reasons.map((r) => (
             <span
               key={r}
-              className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium text-ink-muted"
+              className="rounded-md border border-line bg-surface px-1.5 py-0.5 text-[10.5px] font-medium text-ink-muted"
             >
               {r}
             </span>
@@ -985,7 +985,7 @@ function CopilotPanel({
           <span className="grid h-6 w-6 place-items-center rounded-md border border-line bg-surface">
             <Sparkles className="h-3.5 w-3.5 text-accent" strokeWidth={2.5} />
           </span>
-          <span className="font-semibold tracking-tight text-ink text-[14px]">
+          <span className="font-semibold tracking-tight text-ink text-[13px]">
             RoamIQ Copilot
           </span>
         </div>
@@ -1077,7 +1077,7 @@ function FollowUpInput({ onSend }: { onSend: (q: string) => void }) {
               }
             }}
             placeholder="Ask a follow-up..."
-            className="flex-1 bg-transparent text-[14.5px] text-ink placeholder:text-ink-subtle focus:outline-none"
+            className="flex-1 bg-transparent text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none"
           />
           <button
             type="button"
@@ -1105,7 +1105,7 @@ function EmptyState({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div className="shimmer-in">
       <h3 className="text-[15px] font-semibold text-ink">Try asking</h3>
-      <p className="mt-1 text-[12.5px] text-ink-muted">
+      <p className="mt-1 text-[13px] text-ink-muted">
         Plain English. Numbers, comparisons, anything across your outlets.
       </p>
       <div className="mt-4 space-y-2">
@@ -1113,7 +1113,7 @@ function EmptyState({ onPick }: { onPick: (q: string) => void }) {
           <button
             key={s}
             onClick={() => onPick(s)}
-            className="group/sugg flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2.5 text-left text-[14px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
+            className="group/sugg flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2.5 text-left text-[13px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
           >
             <span>{s}</span>
             <ArrowUpRight
@@ -1171,7 +1171,7 @@ function ActiveConversation({
   return (
     <div>
       <div className="mb-5 flex justify-end shimmer-in">
-        <div className="max-w-[88%] rounded-2xl rounded-tr-md bg-accent-soft px-4 py-2.5 text-[14.5px] text-accent-ink">
+        <div className="max-w-[88%] rounded-2xl rounded-tr-md bg-accent-soft px-4 py-2.5 text-[13px] text-accent-ink">
           {query}
         </div>
       </div>
@@ -1361,11 +1361,11 @@ function RecommendedStepRow({
   return (
     <div className="group flex items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5 transition-all hover:border-accent/20">
       <span className="grid h-4 w-4 shrink-0 place-items-center rounded border border-line-strong" />
-      <span className="flex-1 text-[13.5px] text-ink">{step.text}</span>
+      <span className="flex-1 text-[13px] text-ink">{step.text}</span>
       <button
         type="button"
         onClick={onAction}
-        className="group/btn flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12px] font-medium text-ink transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
+        className="group/btn flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink transition-all hover:border-accent/40 hover:bg-accent-softer hover:text-accent-ink"
       >
         <meta.Icon className="h-3.5 w-3.5" strokeWidth={2.25} />
         <span>{meta.label}</span>
@@ -1386,10 +1386,10 @@ function ViewFullReportButton({ onClick }: { onClick: () => void }) {
           <FileText className="h-3.5 w-3.5" strokeWidth={2.25} />
         </span>
         <div>
-          <div className="text-[13.5px] font-semibold text-ink">
+          <div className="text-[13px] font-semibold text-ink">
             View full report
           </div>
-          <div className="text-[11.5px] text-ink-muted">
+          <div className="text-[11px] text-ink-muted">
             Preview, edit, then share with your team
           </div>
         </div>
@@ -1405,7 +1405,7 @@ function ViewFullReportButton({ onClick }: { onClick: () => void }) {
 function ThinkingStatus({ step }: { step: number }) {
   const label = THINKING_STEPS[step] ?? THINKING_STEPS[THINKING_STEPS.length - 1];
   return (
-    <div className="flex items-center gap-2 text-[13.5px] text-ink-muted">
+    <div className="flex items-center gap-2 text-[13px] text-ink-muted">
       <span className="pulse-dot inline-block h-1.5 w-1.5 rounded-full bg-accent" />
       <span key={step} className="shimmer-in">
         {label}…
@@ -1465,14 +1465,14 @@ function ConfidenceChecklist({
       >
         <div className="flex items-center gap-2 min-w-0">
           <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${t.dot}`} />
-          <span className={`text-[12px] font-semibold ${t.text}`}>
+          <span className={`text-[11px] font-semibold ${t.text}`}>
             {t.label}
           </span>
-          <span className="text-[11.5px] text-ink-subtle truncate">
+          <span className="text-[11px] text-ink-subtle truncate">
             · {sampleNote.toLowerCase()}
           </span>
         </div>
-        <div className="flex items-center gap-1 text-[11.5px] text-ink-subtle">
+        <div className="flex items-center gap-1 text-[11px] text-ink-subtle">
           <span>{expanded ? "Hide" : "Why?"}</span>
           <ChevronRight
             className={`h-3 w-3 transition-transform ${
@@ -1489,7 +1489,7 @@ function ConfidenceChecklist({
             {checks.map((c) => (
               <li
                 key={c}
-                className="flex items-start gap-1.5 text-[12px] text-ink-muted"
+                className="flex items-start gap-1.5 text-[11px] text-ink-muted"
               >
                 <Check
                   className="mt-0.5 h-3 w-3 shrink-0 text-positive"
@@ -1546,11 +1546,11 @@ function BusinessImpactGrid({
             className="rounded-lg border border-line bg-surface-muted/40 px-3 py-2.5"
           >
             <div
-              className={`tabular text-[17px] font-semibold leading-none ${metricColor}`}
+              className={`tabular text-[15px] font-semibold leading-none ${metricColor}`}
             >
               {item.metric}
             </div>
-            <div className="mt-1.5 text-[11.5px] leading-snug text-ink-muted">
+            <div className="mt-1.5 text-[11px] leading-snug text-ink-muted">
               {item.note}
             </div>
           </div>
@@ -1617,7 +1617,7 @@ function ImpactChain({
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div
-                    className={`text-[13.5px] leading-snug ${
+                    className={`text-[13px] leading-snug ${
                       isLast ? "font-semibold text-ink" : "text-ink"
                     }`}
                   >
@@ -1627,7 +1627,7 @@ function ImpactChain({
                     <ImpactTag level={node.impact} outcome={outcome} />
                   )}
                 </div>
-                <div className="mt-1 text-[11.5px] font-medium tabular text-ink-muted">
+                <div className="mt-1 text-[11px] font-medium tabular text-ink-muted">
                   {node.metric}
                 </div>
                 {node.pattern && (
@@ -1690,7 +1690,7 @@ function ImpactTag({
   };
   return (
     <span
-      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${tokens[level]}`}
+      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider ${tokens[level]}`}
     >
       {labels[level]}
     </span>
@@ -1718,7 +1718,7 @@ function NodeDrilldown({
           {data.details.map((d) => (
             <div
               key={d.label}
-              className="flex flex-wrap items-baseline gap-x-2 text-[12.5px]"
+              className="flex flex-wrap items-baseline gap-x-2 text-[13px]"
             >
               <span className="font-medium text-ink">{d.label}</span>
               <span className="text-ink-muted">{d.value}</span>
@@ -1737,7 +1737,7 @@ function NodeDrilldown({
           {data.followups.map((f) => (
             <button
               key={f}
-              className="group rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] text-ink transition-all hover:border-accent/40 hover:bg-accent-softer"
+              className="group rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-ink transition-all hover:border-accent/40 hover:bg-accent-softer"
             >
               {f}
               <ArrowUpRight
@@ -1773,7 +1773,7 @@ function MiniBarChart({ bars }: { bars: ChartBar[] }) {
               key={b.label}
               className="flex h-full flex-1 flex-col items-center justify-end gap-1"
             >
-              <div className="text-[10px] font-semibold tabular text-ink-muted">
+              <div className="text-[10.5px] font-semibold tabular text-ink-muted">
                 {b.value}
               </div>
               <div
@@ -1790,7 +1790,7 @@ function MiniBarChart({ bars }: { bars: ChartBar[] }) {
         {bars.map((b) => (
           <div
             key={b.label}
-            className={`flex-1 text-center text-[10px] tabular ${
+            className={`flex-1 text-center text-[10.5px] tabular ${
               b.highlight ? "font-semibold text-ink" : "text-ink-subtle"
             }`}
           >
@@ -1806,7 +1806,7 @@ function RecommendationRow({ text }: { text: string }) {
   return (
     <div className="group flex items-start gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-surface-muted/50">
       <span className="mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-      <span className="flex-1 text-[13.5px] leading-snug text-ink">{text}</span>
+      <span className="flex-1 text-[13px] leading-snug text-ink">{text}</span>
     </div>
   );
 }
@@ -1831,7 +1831,7 @@ function CorrectionPrompt({
             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-positive"
             strokeWidth={2.5}
           />
-          <div className="flex-1 text-[12.5px] text-ink-muted">
+          <div className="flex-1 text-[13px] text-ink-muted">
             Got it. Taking{" "}
             <span className="font-medium text-ink">
               &ldquo;{picked}&rdquo;
@@ -1848,7 +1848,7 @@ function CorrectionPrompt({
       <button
         type="button"
         onClick={onToggle}
-        className="group flex items-center gap-1.5 text-[12.5px] text-ink-subtle transition-colors hover:text-ink"
+        className="group flex items-center gap-1.5 text-[13px] text-ink-subtle transition-colors hover:text-ink"
       >
         <CircleAlert className="h-3.5 w-3.5" strokeWidth={2.25} />
         <span className="underline-offset-2 group-hover:underline">
@@ -1860,7 +1860,7 @@ function CorrectionPrompt({
 
   return (
     <div className="space-y-2">
-      <div className="text-[12.5px] text-ink-muted">
+      <div className="text-[13px] text-ink-muted">
         What is RoamIQ missing?
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -1868,7 +1868,7 @@ function CorrectionPrompt({
           <button
             key={r}
             onClick={() => onPick(r)}
-            className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink transition-all hover:border-accent/40 hover:bg-accent-softer"
+            className="rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] text-ink transition-all hover:border-accent/40 hover:bg-accent-softer"
           >
             {r}
           </button>
@@ -1877,7 +1877,7 @@ function CorrectionPrompt({
       <button
         type="button"
         onClick={onToggle}
-        className="text-[11.5px] text-ink-subtle transition-colors hover:text-ink"
+        className="text-[11px] text-ink-subtle transition-colors hover:text-ink"
       >
         Cancel
       </button>
@@ -1903,7 +1903,7 @@ function BriefView({
       <button
         type="button"
         onClick={onBack}
-        className="group flex items-center gap-1 text-[12px] text-ink-subtle transition-colors hover:text-ink"
+        className="group flex items-center gap-1 text-[11px] text-ink-subtle transition-colors hover:text-ink"
       >
         <ChevronRight className="h-3.5 w-3.5 rotate-180" strokeWidth={2.25} />
         <span>Back to investigation</span>
@@ -1917,7 +1917,7 @@ function BriefView({
           <div className="text-[15px] font-semibold text-ink leading-tight">
             Draft manager brief
           </div>
-          <div className="text-[11.5px] text-ink-muted">
+          <div className="text-[11px] text-ink-muted">
             RoamIQ wrote this based on the investigation. Edit anything before
             sending.
           </div>
@@ -1930,20 +1930,20 @@ function BriefView({
             To
           </div>
           <div className="rounded-xl border border-line bg-surface px-3.5 py-2.5">
-            <div className="text-[13.5px] font-semibold text-ink">
+            <div className="text-[13px] font-semibold text-ink">
               {investigation.brief.to}
             </div>
-            <div className="text-[12px] text-ink-muted">
+            <div className="text-[11px] text-ink-muted">
               {investigation.brief.role}
             </div>
-            <div className="mt-1 text-[11.5px] text-ink-subtle">
+            <div className="mt-1 text-[11px] text-ink-subtle">
               {investigation.brief.contact}
             </div>
             <div className="mt-2 flex items-center gap-1.5">
               {investigation.brief.channels.map((c) => (
                 <span
                   key={c}
-                  className="rounded-md bg-accent-softer px-1.5 py-0.5 text-[10px] font-medium text-accent-ink"
+                  className="rounded-md bg-accent-softer px-1.5 py-0.5 text-[10.5px] font-medium text-accent-ink"
                 >
                   {c}
                 </span>
@@ -1960,7 +1960,7 @@ function BriefView({
             type="text"
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
+            className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
           />
         </div>
 
@@ -1972,7 +1972,7 @@ function BriefView({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={11}
-            className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
+            className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
           />
         </div>
 
@@ -1984,7 +1984,7 @@ function BriefView({
             className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-accent"
           />
           <div>
-            <div className="text-[12.5px] font-medium text-ink">
+            <div className="text-[13px] font-medium text-ink">
               Attach evidence summary
             </div>
             <div className="text-[11px] text-ink-muted">
@@ -2003,7 +2003,7 @@ function BriefView({
               <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
                 Follow-up scheduled
               </div>
-              <div className="mt-0.5 text-[12.5px] text-ink">
+              <div className="mt-0.5 text-[13px] text-ink">
                 {investigation.brief.checkpoint}
               </div>
             </div>
@@ -2021,7 +2021,7 @@ function BriefView({
           <button
             type="button"
             onClick={onSend}
-            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all hover:scale-[1.02]"
+            className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all hover:scale-[1.02]"
           >
             <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
             Send brief
@@ -2045,7 +2045,7 @@ function SentConfirmation({
         <CircleCheck className="h-7 w-7" strokeWidth={2.25} />
       </div>
 
-      <h3 className="mt-4 text-[18px] font-semibold tracking-tight text-ink">
+      <h3 className="mt-4 text-[20px] font-semibold tracking-tight text-ink">
         Brief sent
       </h3>
       <p className="mt-1 text-[13px] text-ink-muted">
@@ -2067,7 +2067,7 @@ function SentConfirmation({
             <div className="mt-0.5 text-[13px] text-ink">
               {investigation.brief.checkpoint}.
             </div>
-            <div className="mt-1 text-[11.5px] text-ink-subtle">
+            <div className="mt-1 text-[11px] text-ink-subtle">
               You will see the result in Tuesday&rsquo;s morning briefing.
             </div>
           </div>

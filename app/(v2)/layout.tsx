@@ -22,26 +22,27 @@ export default function V2Layout({ children }: { children: ReactNode }) {
 }
 
 function LayoutBody({ children }: { children: ReactNode }) {
-  const { isOpen, query, closeChat } = useChatPanel();
+  const { isOpen, query, initialView, mode, closeChat } = useChatPanel();
   return (
     <>
       <main
         className={`flex-1 overflow-y-auto transition-[margin-right] duration-300 ease-out ${
-          isOpen ? "mr-[540px]" : ""
+          isOpen ? "mr-[640px]" : ""
         }`}
       >
         {children}
       </main>
       <aside
-        className={`fixed right-0 top-14 bottom-0 z-30 flex w-[540px] flex-col border-l border-line bg-canvas shadow-[-8px_0_28px_rgba(15,23,42,0.06)] transition-transform duration-300 ease-out ${
+        className={`fixed right-0 top-14 bottom-0 z-30 flex w-[640px] flex-col border-l border-t border-line bg-canvas transition-transform duration-300 ease-out ${
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
         {isOpen && (
           <ChatExperience
             key={query ?? ""}
-            mode="day15"
+            mode={mode}
             initialQuery={query ?? ""}
+            initialView={initialView}
             onClose={closeChat}
           />
         )}
@@ -63,7 +64,7 @@ function TopBar() {
           </span>
         </div>
         <div className="flex items-center gap-4">
-          <div className="text-[12px] text-ink-muted tabular">
+          <div className="text-[11px] text-ink-muted tabular">
             Monday, 21 May · synced 8:42 am
           </div>
           <div className="flex items-center gap-2">
@@ -71,11 +72,8 @@ function TopBar() {
               HS
             </div>
             <div className="hidden sm:block min-w-0">
-              <div className="text-[12.5px] font-semibold text-ink leading-tight truncate">
+              <div className="text-[13px] font-semibold text-ink leading-tight truncate">
                 Harshita Shah
-              </div>
-              <div className="text-[10.5px] text-ink-subtle leading-tight truncate">
-                FrankieExpress
               </div>
             </div>
           </div>

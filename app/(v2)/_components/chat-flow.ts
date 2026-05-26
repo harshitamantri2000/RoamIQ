@@ -216,19 +216,19 @@ const SOURCES_PROSE: Prose = {
     day15:
       "Reading from POS, Swiggy, Zomato, Reviews, and Roster across 1,247 orders. Sources line up — high confidence on this one.",
     day1:
-      "Right now I'm reading directly from your POS and Swiggy logs (1,247 orders), 17 weekend reviews, and the Roster file. I've only seen 2 days of your data so I can't yet baseline what 'normal' looks like for you.",
+      "Reading from your POS and Swiggy logs (1,247 orders this week), 17 weekend reviews, and the Roster file — every number above traces back to one of those. The story is consistent across all four sources.",
   },
   refunds: {
     day15:
       "Pulling from Swiggy refund tickets, customer reviews, and partial roster data (Pune Kothrud only). Medium confidence — Vadodara roster sync is incomplete.",
     day1:
-      "183 orders analyzed this week — Swiggy refund tickets and reviews are clean, but Roster is only synced for Pune Kothrud. I can read the spike but can't fully explain it yet.",
+      "Reading 183 orders this week — Swiggy refund tickets and reviews give me the clearest picture. The pattern is visible in the data; I&rsquo;ll sharpen the explanation as more of your roster syncs in.",
   },
   paneer: {
     day15:
       "2,894 orders analyzed. POS, Swiggy (feature confirmed via app monitor), and Menu data all aligned. High confidence on the lift and its cause.",
     day1:
-      "Your POS shows 2,894 paneer wrap orders this week. I confirmed the Swiggy feature went live Monday via the app monitor. Confidence is mid — I haven't tracked your menu long enough to know how unusual a 22% lift is.",
+      "Reading 2,894 paneer wrap orders from your POS this week — and the Swiggy feature went live Monday (confirmed via the app monitor). Both data points point the same direction.",
   },
 };
 
@@ -237,13 +237,13 @@ const RECURRING_PROSE: Prose = {
     day15:
       "Third time Karan has no-showed on a Saturday this quarter. The pattern is the bigger issue, not just this one weekend.",
     day1:
-      "I don't have enough history yet to call this recurring. 2 days of data isn't a pattern.",
+      "This is the first weekend I&rsquo;ve seen for you — I&rsquo;ve marked it so I can compare next Saturday against it.",
   },
   refunds: {
     day15:
       "Yes — Swiggy delivery time at both outlets has been climbing for 6 weeks straight (31 → 42 min). Not a one-off.",
     day1:
-      "Only 1 week of data so I can't yet confirm a trend. Worth watching over the next 2 weeks.",
+      "First week of refund data I&rsquo;m seeing — I&rsquo;ll flag it the moment a second week shows the same shape.",
   },
   paneer: {
     day15:
@@ -258,19 +258,19 @@ const PREVENTIVE_PROSE: Prose = {
     day15:
       "Going forward I'll flag weekend staffing shortages early, monitor SLA at 7–9 PM peak, and alert on Swiggy + Zomato refund spikes.",
     day1:
-      "I can start watching for staffing gaps and SLA spikes once I have a few weeks of baseline data.",
+      "From now on I&rsquo;ll watch your roster for weekend gaps, track delivery SLA at 7–9 PM, and flag refund spikes the moment they show up.",
   },
   refunds: {
     day15:
       "I'll set refund-rate alerts at 5%, track peak-hour SLA daily for both outlets, and run a weekly review-themes report.",
     day1:
-      "Once I have 3–4 weeks of refund data, I can set sensible thresholds and start alerting. For now I'll just track.",
+      "Starting today I&rsquo;ll track refund rate at both outlets and watch peak-hour SLA. I&rsquo;ll calibrate the alert threshold as your normal range becomes clear.",
   },
   paneer: {
     day15:
       "I'll watch paneer inventory at all outlets, track repeat-order rate weekly for your full menu, and flag if competitors launch a similar item.",
     day1:
-      "I can start tracking inventory and repeat rates once I've seen a full menu cycle.",
+      "From now on I&rsquo;ll watch paneer inventory across all 12 outlets and track repeat-order rates as your menu cycles in.",
   },
 };
 
@@ -578,6 +578,18 @@ export function respondTo(
   const invId = inv.id;
   const baseScope = scope;
 
+  // Short-circuit for the no-data stub — its id ("no-data") isn't in the prose tables,
+  // so we return a clean "no mocked data" response instead of crashing on the lookup.
+  if (invId === "no-data") {
+    return {
+      text: inv.answer,
+      bullets: [],
+      sourcesLine: undefined,
+      options: [],
+      scope: baseScope,
+    };
+  }
+
   if (intent === "summary") {
     const text = SUMMARY_HEADLINE[invId as keyof typeof SUMMARY_HEADLINE][mode];
     const bullets = inv.businessImpact
@@ -598,10 +610,18 @@ export function respondTo(
   }
 
   if (intent === "why") {
-    const bullets = inv.impactChain.slice(0, -1).map((n) => {
-      const base = `${n.step} — ${n.metric.toLowerCase()}`;
-      return n.pattern && mode === "day15" ? `${base} · ${n.pattern}` : base;
-    });
+    const chainSteps = inv.impactChain.slice(0, -1);
+    // Day 1: top 2 direct causes only — Day 1 RoamIQ hasn't earned the full
+    // multi-step causal chain. Day 15: the whole cascade with pattern annotations.
+    const bullets =
+      mode === "day1"
+        ? chainSteps
+            .slice(0, 2)
+            .map((n) => `${n.step} — ${n.metric.toLowerCase()}`)
+        : chainSteps.map((n) => {
+            const base = `${n.step} — ${n.metric.toLowerCase()}`;
+            return n.pattern ? `${base} · ${n.pattern}` : base;
+          });
     return {
       text: WHY_HEADLINE[invId as keyof typeof WHY_HEADLINE][mode],
       bullets,
@@ -652,12 +672,20 @@ export function respondTo(
   }
 
   if (intent === "action") {
-    const text =
-      mode === "day1"
-        ? "Three directions based on what your sources show. I haven't seen what's worked for you before, so pick what fits."
-        : "Three options, easiest first. The first is what I'd do — it's where the recurring fix has to start.";
+    // Day 1: RoamIQ hasn't earned drafting actions yet. Redirect to walking
+    // through the cause / showing the data instead of revealing decision options.
+    if (mode === "day1") {
+      return {
+        text: "On Day 1 I&rsquo;d rather show you what your data points to than tell you what to do. Want me to walk through the cause first?",
+        options: [
+          { icon: "search", label: "Walk me through the cause", intent: "why" },
+          { icon: "database", label: "Show me the source data", intent: "sources" },
+        ],
+        scope: baseScope,
+      };
+    }
     return {
-      text,
+      text: "Three options, easiest first. The first is what I'd do — it's where the recurring fix has to start.",
       reveal: { kind: "decision-options", options: inv.options },
       options: [
         { icon: "shield", label: "Preventive plans going forward", intent: "preventive" },

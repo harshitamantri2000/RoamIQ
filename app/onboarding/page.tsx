@@ -4,7 +4,7 @@
  * Type scale (shared with /today — only these 6 sizes should ever be used):
  *   text-[28px]   display    page H1 ("Welcome", "Connect your sources", etc.)
  *   text-[24px]   heading    step H2 titles, large stat numbers
- *   text-[18px]   subhead    H3 / section subtitle
+ *   text-[20px]   subhead    H3 / section subtitle
  *   text-[13px]   body       body text, button labels, list-row titles
  *   text-[11px]   meta       small secondary text, captions, metric sub-labels
  *   text-[10.5px] kicker     uppercase tracking labels
@@ -381,7 +381,7 @@ function WelcomeStep({
       <h1 className="mt-8 text-[28px] font-semibold tracking-[-0.025em] leading-[1.05] text-ink">
         Hi {firstName} 👋
       </h1>
-      <h2 className="mt-3 max-w-sm text-[18px] tracking-[-0.005em] text-ink-muted leading-snug">
+      <h2 className="mt-3 max-w-sm text-[20px] tracking-[-0.005em] text-ink-muted leading-snug">
         I&rsquo;m <span className="text-accent font-semibold">RoamIQ</span>,
         your restaurant co-pilot.
       </h2>
@@ -918,7 +918,6 @@ function AnalyzingPhase({
 function ReadyPhase({
   firstName,
   onFinish,
-  onAsk,
 }: {
   firstName: string;
   onFinish: () => void;
@@ -937,15 +936,17 @@ function ReadyPhase({
           Done · 2.5 sec
         </div>
         <h2 className="mt-1.5 text-[24px] font-semibold tracking-[-0.015em] leading-[1.15] text-ink">
-          Here&rsquo;s what I found, {firstName}.
+          Setup complete, {firstName}.
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted leading-snug">
-          Three things across your {total} outlets — exactly how they&rsquo;ll
-          show up on your dashboard.
+          I read across your {total} outlets and flagged a few things worth
+          your attention. Your dashboard has the details.
         </p>
       </div>
 
       <div className="mt-5 space-y-3">
+        <ProofOfWorkSummary />
+
         <OverallCard
           totalLabel={formatLakh(totalToday)}
           delta={deltaYday}
@@ -953,37 +954,6 @@ function ReadyPhase({
           watch={watch}
           healthy={healthy}
           total={total}
-        />
-
-        <PreviewHeroCard
-          tone="critical"
-          kicker="Needs you first"
-          metric="−18%"
-          metricCaption={
-            <>
-              weekend sales · lost <span className="tabular">₹1.8L</span>
-            </>
-          }
-          title="Weekend sales fell sharply"
-          subtitle="Ahmedabad Satellite · worst weekend in 6 weeks"
-          summary={
-            <>
-              Saturday dinner broke down. Two kitchen staff didn&rsquo;t show,
-              delivery hit <span className="font-semibold">56 min</span>, and
-              refunds spiked to <span className="font-semibold">11%</span>.
-            </>
-          }
-          onClick={() =>
-            onAsk("Why did Ahmedabad Satellite drop 18% this weekend?")
-          }
-        />
-
-        <PreviewCompactCard
-          tone="positive"
-          kicker="Working well"
-          metric="+22%"
-          title="Paneer wrap is selling"
-          subtitle="Up across 8 outlets this week"
         />
       </div>
 
@@ -993,12 +963,50 @@ function ReadyPhase({
           onClick={onFinish}
           className="group flex items-center gap-2 rounded-xl ai-gradient px-5 py-3 text-[13px] font-semibold text-white shadow-[0_6px_22px_rgba(59,130,246,0.35)] transition-all hover:scale-[1.02]"
         >
-          <span>Go to dashboard</span>
+          <span>Open your dashboard</span>
           <ArrowRight
             className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
             strokeWidth={2.5}
           />
         </button>
+        <p className="mt-3 text-[11px] text-ink-subtle">
+          The specifics are waiting on your dashboard.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// Aggregated proof-of-capability — what RoamIQ actually read.
+// Specific findings live on the dashboard, not here.
+function ProofOfWorkSummary() {
+  const items: { Icon: typeof Database; value: string; label: string }[] = [
+    { Icon: Database, value: "8,247", label: "orders" },
+    { Icon: Truck, value: "4,118", label: "deliveries" },
+    { Icon: Star, value: "1,247", label: "reviews" },
+    { Icon: Users, value: "78", label: "staff shifts" },
+  ];
+  return (
+    <div className="rounded-2xl border border-accent/20 bg-accent-softer/30 px-5 py-4">
+      <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
+        What I read this morning
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+        {items.map((it) => (
+          <div key={it.label} className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-accent border border-accent/15">
+              <it.Icon className="h-3.5 w-3.5" strokeWidth={2.25} />
+            </span>
+            <div>
+              <div className="tabular text-[16px] font-semibold leading-none tracking-[-0.01em] text-ink">
+                {it.value}
+              </div>
+              <div className="mt-1 text-[10.5px] text-ink-muted leading-tight">
+                {it.label}
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -1137,7 +1145,7 @@ function PreviewHeroCard({
         </div>
 
         <div className="mt-2.5 flex items-center gap-1.5">
-          <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-ink leading-[1.2]">
+          <h3 className="text-[20px] font-semibold tracking-[-0.015em] text-ink leading-[1.2]">
             {title}
           </h3>
           <ArrowUpRight

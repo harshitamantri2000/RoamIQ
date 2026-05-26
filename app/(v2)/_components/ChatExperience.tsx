@@ -35,13 +35,13 @@ import {
   Building2,
   Layers,
   X,
+  ChevronDown,
 } from "lucide-react";
 import {
   initialResponse,
   matchUserInput,
   respondTo,
   investigationForOutletId,
-  INVESTIGATIONS,
   type AIResponse,
   type ChatMode,
   type ConversationOption,
@@ -49,6 +49,7 @@ import {
   type RevealedSection,
 } from "./chat-flow";
 import {
+  NO_DATA_INVESTIGATION,
   type ActionDifficulty,
   type DecisionOption,
   type Investigation,
@@ -80,10 +81,23 @@ type Turn = UserTurn | AiTurn;
 
 type View = "thread" | "brief" | "sent";
 
+// ─── Thinking phase ──────────────────────────────────────
+// Total time between user message and AI reveal. Tuned to feel intentional
+// without making the user wait — long enough for the eye to read the progressive
+// status, short enough that it never feels like the app is stuck.
+const THINKING_REVEAL_MS = 1800;
+
+const THINKING_STEPS: { at: number; label: string }[] = [
+  { at: 0, label: "Reading your POS data…" },
+  { at: 450, label: "Cross-checking Swiggy + Zomato…" },
+  { at: 900, label: "Reading reviews and roster…" },
+  { at: 1350, label: "Forming the answer…" },
+];
+
 function FALLBACK_INVESTIGATION(): Investigation {
-  // Used when we need a topic to attach to a scope-only response (e.g. user shifts scope
-  // before asking anything). Ahmedabad is the loudest signal on Monday.
-  return INVESTIGATIONS.ahmedabad;
+  // Honest fallback: when we can't match the query/outlet to a real mocked investigation,
+  // surface that explicitly instead of pretending it's Ahmedabad.
+  return NO_DATA_INVESTIGATION;
 }
 
 const SUGGESTIONS_DAY15 = [
@@ -130,10 +144,12 @@ function suggestionsForScope(scope: Scope, mode: ChatMode): string[] {
 export default function ChatExperience({
   mode,
   initialQuery,
+  initialView = "thread",
   onClose,
 }: {
   mode: ChatMode;
   initialQuery?: string;
+  initialView?: View;
   onClose?: () => void;
 }) {
   return (
@@ -144,7 +160,12 @@ export default function ChatExperience({
         </div>
       }
     >
-      <ChatInner mode={mode} initialQuery={initialQuery} onClose={onClose} />
+      <ChatInner
+        mode={mode}
+        initialQuery={initialQuery}
+        initialView={initialView}
+        onClose={onClose}
+      />
     </Suspense>
   );
 }
@@ -152,10 +173,12 @@ export default function ChatExperience({
 function ChatInner({
   mode,
   initialQuery,
+  initialView,
   onClose,
 }: {
   mode: ChatMode;
   initialQuery?: string;
+  initialView: View;
   onClose?: () => void;
 }) {
   const router = useRouter();
@@ -169,18 +192,44 @@ function ChatInner({
     return r.scope;
   });
 
+  // Turns start with just the user message; the AI turn is queued as
+  // `pendingAi` and revealed after the thinking phase. This gives the
+  // progressive-fetching feel users expect from Claude / ChatGPT / Notion AI.
   const [turns, setTurns] = useState<Turn[]>(() => {
     const q = initialQ.trim();
     if (!q) return [];
+    return [{ kind: "user", id: Date.now(), text: q }];
+  });
+  const [pendingAi, setPendingAi] = useState<AiTurn | null>(() => {
+    const q = initialQ.trim();
+    if (!q) return null;
     const { investigation, response } = initialResponse(q, mode, ALL_SCOPE);
-    return [
-      { kind: "user", id: Date.now(), text: q },
-      { kind: "ai", id: Date.now() + 1, response, investigation },
-    ];
+    return { kind: "ai", id: Date.now() + 1, response, investigation };
   });
   const [draft, setDraft] = useState("");
-  const [view, setView] = useState<View>("thread");
+  const [view, setView] = useState<View>(initialView);
   const scrollerRef = useRef<HTMLDivElement>(null);
+
+  // When a pending AI turn is set, reveal it after the thinking phase
+  useEffect(() => {
+    if (!pendingAi) return;
+    const id = setTimeout(() => {
+      setTurns((prev) => [...prev, pendingAi]);
+      setPendingAi(null);
+    }, THINKING_REVEAL_MS);
+    return () => clearTimeout(id);
+  }, [pendingAi]);
+
+  // Helper used everywhere that produces a user turn + AI response
+  const queueAi = (userText: string, aiTurn: AiTurn) => {
+    // If a prior AI was still pending, flush it to turns so it isn't lost
+    setTurns((prev) =>
+      pendingAi
+        ? [...prev, pendingAi, { kind: "user", id: Date.now(), text: userText }]
+        : [...prev, { kind: "user", id: Date.now(), text: userText }]
+    );
+    setPendingAi(aiTurn);
+  };
 
   useEffect(() => {
     if (initialQuery !== undefined) return;
@@ -189,14 +238,17 @@ function ChatInner({
     }
   }, [initialQ, router, mode, initialQuery]);
 
-  // Latest AI turn — used for sticky draft CTA and ongoing investigation context
+  // Latest AI turn — used for sticky draft CTA and ongoing investigation context.
+  // Includes the pending AI so the brief view + composer affordances reflect the
+  // newest investigation even while the thinking phase is still playing.
   const latestAi = useMemo(() => {
+    if (pendingAi) return pendingAi;
     for (let i = turns.length - 1; i >= 0; i--) {
       const t = turns[i];
       if (t.kind === "ai") return t;
     }
     return null;
-  }, [turns]);
+  }, [turns, pendingAi]);
 
   const sendFreeform = (text: string) => {
     const trimmed = text.trim();
@@ -210,11 +262,12 @@ function ChatInner({
       scope
     );
     if (!sameScope(nextScope, scope)) setScope(nextScope);
-    setTurns((prev) => [
-      ...prev,
-      { kind: "user", id: Date.now(), text: trimmed },
-      { kind: "ai", id: Date.now() + 1, response, investigation },
-    ]);
+    queueAi(trimmed, {
+      kind: "ai",
+      id: Date.now() + 1,
+      response,
+      investigation,
+    });
     setDraft("");
   };
 
@@ -247,19 +300,21 @@ function ChatInner({
       (option.intent.optionId === "brief-manager" ||
         option.intent.optionId === "joint-brief")
     ) {
-      setTurns((prev) => [
-        ...prev,
-        { kind: "user", id: Date.now(), text: option.label },
-        { kind: "ai", id: Date.now() + 1, response, investigation: nextInvestigation },
-      ]);
+      queueAi(option.label, {
+        kind: "ai",
+        id: Date.now() + 1,
+        response,
+        investigation: nextInvestigation,
+      });
       setView("brief");
       return;
     }
-    setTurns((prev) => [
-      ...prev,
-      { kind: "user", id: Date.now(), text: option.label },
-      { kind: "ai", id: Date.now() + 1, response, investigation: nextInvestigation },
-    ]);
+    queueAi(option.label, {
+      kind: "ai",
+      id: Date.now() + 1,
+      response,
+      investigation: nextInvestigation,
+    });
   };
 
   // Scope picker → applies a scope change AND streams a fresh response in the new scope.
@@ -280,15 +335,12 @@ function ChatInner({
     if (resolved.length === 1) {
       investigation = investigationForOutletId(resolved[0].id) ?? investigation;
     }
-    setTurns((prev) => [
-      ...prev,
-      {
-        kind: "user",
-        id: Date.now(),
-        text: `Switch focus to ${scopeShortLabel(next)}`,
-      },
-      { kind: "ai", id: Date.now() + 1, response, investigation },
-    ]);
+    queueAi(`Switch focus to ${scopeShortLabel(next)}`, {
+      kind: "ai",
+      id: Date.now() + 1,
+      response,
+      investigation,
+    });
   };
 
   const drillIntoOutlet = (outletId: string) => {
@@ -304,11 +356,12 @@ function ChatInner({
     const label = outlet ? `Dig into ${outlet.name}` : "Dig into this outlet";
     const investigation =
       investigationForOutletId(outletId) ?? activeInv ?? FALLBACK_INVESTIGATION();
-    setTurns((prev) => [
-      ...prev,
-      { kind: "user", id: Date.now(), text: label },
-      { kind: "ai", id: Date.now() + 1, response, investigation },
-    ]);
+    queueAi(label, {
+      kind: "ai",
+      id: Date.now() + 1,
+      response,
+      investigation,
+    });
   };
 
   const openDraftFromSticky = () => {
@@ -332,7 +385,9 @@ function ChatInner({
         behavior: "smooth",
       });
     }
-  }, [turns.length]);
+    // Also scroll when the thinking placeholder appears/disappears so the
+    // user sees the progressive status without manually scrolling.
+  }, [turns.length, pendingAi !== null]);
 
   const showStickyDraft =
     view === "thread" &&
@@ -358,7 +413,7 @@ function ChatInner({
         <>
           <ScopeBar scope={scope} onChange={applyScopeChange} />
 
-          <div ref={scrollerRef} className="flex-1 overflow-y-auto">
+          <div ref={scrollerRef} className="relative flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-[760px] px-6 py-6">
               {turns.length === 0 && (
                 <EmptyState
@@ -370,26 +425,36 @@ function ChatInner({
                 />
               )}
 
-              {turns.map((turn, i) =>
-                turn.kind === "user" ? (
+              {turns.map((turn, i) => {
+                const lastTurnIsAi =
+                  turns[turns.length - 1]?.kind === "ai" && !pendingAi;
+                return turn.kind === "user" ? (
                   <UserBubble
                     key={turn.id}
                     text={turn.text}
                     isLatestUser={
-                      i === turns.length - 1 ||
-                      (i === turns.length - 2 && turns[turns.length - 1].kind === "ai")
+                      // Mark the latest user-bubble so the auto-scroll lands here.
+                      // When there's a pending AI, the latest user is the bottom-most
+                      // message above the thinking placeholder.
+                      pendingAi
+                        ? i === turns.length - 1
+                        : i === turns.length - 1 ||
+                          (i === turns.length - 2 && lastTurnIsAi)
                     }
                   />
                 ) : (
                   <AiTurnView
                     key={turn.id}
                     turn={turn}
+                    mode={mode}
                     onPickOption={tapOption}
                     onPushback={sendFreeform}
                     onDrillOutlet={drillIntoOutlet}
                   />
-                )
-              )}
+                );
+              })}
+
+              {pendingAi && <ThinkingTurnView />}
 
               <div className="h-24" />
             </div>
@@ -418,7 +483,7 @@ function ChatInner({
 function PanelCloseHeader({ onClose }: { onClose: () => void }) {
   return (
     <div className="shrink-0 flex items-center justify-between border-b border-line px-5 py-3.5">
-      <span className="font-semibold tracking-tight text-ink text-[14px]">
+      <span className="font-semibold tracking-tight text-ink text-[13px]">
         Copilot
       </span>
       <button
@@ -446,7 +511,7 @@ function ChatTopBar({ mode }: { mode: ChatMode }) {
         <button
           type="button"
           onClick={() => router.push("/today")}
-          className="group flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] font-medium text-ink-muted transition-all hover:border-accent/30 hover:bg-accent-softer hover:text-accent-ink"
+          className="group flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink-muted transition-all hover:border-accent/30 hover:bg-accent-softer hover:text-accent-ink"
         >
           <ArrowLeft
             className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5"
@@ -513,7 +578,7 @@ function EmptyState({
             ? "Ask anything across the chain"
             : `Ask across these ${outlets.length} outlets`}
         </h3>
-        <p className="mt-1 text-[12.5px] text-ink-muted">
+        <p className="mt-1 text-[13px] text-ink-muted">
           {shape === "single"
             ? "Deep investigation, manager brief, follow-ups — anything for this outlet."
             : shape === "chain"
@@ -526,7 +591,7 @@ function EmptyState({
               key={s}
               type="button"
               onClick={() => onPick(s)}
-              className="group flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2.5 text-left text-[14px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
+              className="group flex w-full items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2.5 text-left text-[13px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
             >
               <span>{s}</span>
               <ArrowUpRight
@@ -552,25 +617,25 @@ function EmptyState({
           </div>
           {mode === "day1" ? (
             <>
-              <h2 className="mt-0.5 text-[22px] font-semibold tracking-[-0.01em] text-ink leading-tight">
+              <h2 className="mt-0.5 text-[24px] font-semibold tracking-[-0.01em] text-ink leading-tight">
                 I&rsquo;m still learning your business.
               </h2>
-              <p className="mt-1.5 text-[13.5px] text-ink-muted leading-relaxed">
+              <p className="mt-1.5 text-[13px] text-ink-muted leading-relaxed">
                 I&rsquo;ve been syncing with your POS, Swiggy, Zomato and reviews for{" "}
                 <span className="font-semibold text-ink">2 days</span>. I can read what your
                 sources say, but I can&rsquo;t yet tell you what&rsquo;s normal. Ask me
                 anything — I&rsquo;ll be honest about what I do and don&rsquo;t know.
               </p>
-              <p className="mt-2 text-[12px] text-ink-subtle leading-relaxed">
+              <p className="mt-2 text-[11px] text-ink-subtle leading-relaxed">
                 Right now looking at <span className="font-semibold text-ink">{scopeText}</span>. Use the chip above to change.
               </p>
             </>
           ) : (
             <>
-              <h2 className="mt-0.5 text-[22px] font-semibold tracking-[-0.01em] text-ink leading-tight">
+              <h2 className="mt-0.5 text-[24px] font-semibold tracking-[-0.01em] text-ink leading-tight">
                 Hi Harshita, what would you like to look at?
               </h2>
-              <p className="mt-1.5 text-[13.5px] text-ink-muted leading-relaxed">
+              <p className="mt-1.5 text-[13px] text-ink-muted leading-relaxed">
                 {shape === "single"
                   ? `We're zoomed in on ${scopeText}. Ask about today, this weekend, the staff, or anything else.`
                   : shape === "chain"
@@ -588,7 +653,7 @@ function EmptyState({
             key={s}
             type="button"
             onClick={() => onPick(s)}
-            className="group flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-left text-[13.5px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
+            className="group flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 text-left text-[13px] text-ink transition-all hover:border-accent/30 hover:bg-accent-softer"
           >
             <span>{s}</span>
             <ArrowUpRight
@@ -616,8 +681,186 @@ function UserBubble({
       data-latest-user={isLatestUser ? "true" : undefined}
       className="mb-6 flex justify-end shimmer-in scroll-mt-4"
     >
-      <div className="max-w-[80%] rounded-2xl rounded-tr-md bg-accent-soft px-4 py-2.5 text-[14px] text-accent-ink leading-snug">
+      <div className="max-w-[80%] rounded-2xl rounded-tr-md bg-accent-soft px-4 py-2.5 text-[13px] text-accent-ink leading-snug">
         {text}
+      </div>
+    </div>
+  );
+}
+
+// ─── Confidence row — mode-aware.
+// Day 1  = qualitative ("Reading raw data") because no baseline exists yet.
+// Day 15 = percentage + Why? expansion, mirroring the hero card so the
+//          chat answer and the dashboard surface trust the same way.
+
+const CONFIDENCE_SCORE: Record<Investigation["confidence"], number> = {
+  high: 92,
+  medium: 76,
+  low: 62,
+};
+
+function ConfidenceRow({
+  mode,
+  investigation,
+  sourcesNote,
+}: {
+  mode: ChatMode;
+  investigation: Investigation;
+  sourcesNote?: string;
+}) {
+  const [whyOpen, setWhyOpen] = useState(false);
+
+  if (mode === "day1") {
+    // Same shape as the Day 15 row below — just qualitative copy instead of
+    // a percentage. Keeps the two modes visually consistent.
+    return (
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => setWhyOpen((s) => !s)}
+          aria-expanded={whyOpen}
+          className="group flex items-center gap-1.5 text-[11px]"
+        >
+          <span className="font-medium text-ink-muted">Reading raw data</span>
+          <span className="text-ink-subtle">·</span>
+          <span className="font-medium text-accent transition-colors group-hover:text-accent-hover">
+            Why?
+          </span>
+          <ChevronDown
+            className={`h-3 w-3 text-accent transition-transform ${
+              whyOpen ? "rotate-180" : ""
+            }`}
+            strokeWidth={2.5}
+          />
+        </button>
+
+        {whyOpen && (
+          <div className="mt-2 border-l-2 border-accent/40 pl-4 shimmer-in">
+            {sourcesNote && (
+              <p className="flex items-center gap-1.5 text-[12px] text-ink-muted">
+                <Database className="h-3 w-3" strokeWidth={2.25} />
+                <span>Reading from {sourcesNote}</span>
+              </p>
+            )}
+            <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+              I&rsquo;m still building a baseline — I can show what your data
+              says, but I haven&rsquo;t seen enough of your week to call this
+              normal or unusual yet.
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Day 15 — percentage + Why? expansion
+  const score = CONFIDENCE_SCORE[investigation.confidence];
+  return (
+    <div className="mt-3">
+      <button
+        type="button"
+        onClick={() => setWhyOpen((s) => !s)}
+        aria-expanded={whyOpen}
+        className="group flex items-center gap-1.5 text-[11px]"
+      >
+        <span className="font-medium text-ink-muted">AI confidence</span>
+        <span className="tabular font-semibold text-ink">{score}%</span>
+        <span className="text-ink-subtle">·</span>
+        <span className="font-medium text-accent transition-colors group-hover:text-accent-hover">
+          Why?
+        </span>
+        <ChevronDown
+          className={`h-3 w-3 text-accent transition-transform ${
+            whyOpen ? "rotate-180" : ""
+          }`}
+          strokeWidth={2.5}
+        />
+      </button>
+
+      {whyOpen && (
+        <div className="mt-2 border-l-2 border-accent/40 pl-4 shimmer-in">
+          <ul className="space-y-1.5">
+            {investigation.confidenceChecks.map((c) => (
+              <li
+                key={c}
+                className="flex items-start gap-2 text-[12.5px] text-ink-muted leading-relaxed"
+              >
+                <Check
+                  className="mt-1 h-3 w-3 shrink-0 text-positive"
+                  strokeWidth={2.75}
+                />
+                <span>{c}</span>
+              </li>
+            ))}
+          </ul>
+          {sourcesNote && (
+            <p className="mt-2.5 flex items-center gap-1.5 text-[11px] text-ink-subtle">
+              <Database className="h-3 w-3" strokeWidth={2.25} />
+              <span>Cross-checked across {sourcesNote}</span>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Thinking turn — progressive status before the AI reveals ─
+
+function ThinkingTurnView() {
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const timers = THINKING_STEPS.slice(1).map((s, i) =>
+      setTimeout(() => setStep(i + 1), s.at),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  return (
+    <div className="mb-8 flex items-start gap-3 shimmer-in" aria-live="polite">
+      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md border border-line bg-surface">
+        <Sparkles
+          className="h-3.5 w-3.5 text-accent animate-pulse"
+          strokeWidth={2.5}
+        />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+          RoamIQ
+        </div>
+        <ol className="space-y-1.5">
+          {THINKING_STEPS.map((s, i) => {
+            const isDone = i < step;
+            const isActive = i === step;
+            return (
+              <li
+                key={s.label}
+                className={`flex items-center gap-2 text-[12.5px] transition-colors ${
+                  isDone
+                    ? "text-ink-muted"
+                    : isActive
+                      ? "text-ink"
+                      : "text-ink-subtle"
+                }`}
+              >
+                <span className="grid h-3.5 w-3.5 shrink-0 place-items-center">
+                  {isDone ? (
+                    <Check
+                      className="h-3 w-3 text-positive"
+                      strokeWidth={2.75}
+                    />
+                  ) : isActive ? (
+                    <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+                  ) : (
+                    <span className="inline-block h-1 w-1 rounded-full bg-ink-subtle/40" />
+                  )}
+                </span>
+                <span>{s.label}</span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </div>
   );
@@ -627,11 +870,13 @@ function UserBubble({
 
 function AiTurnView({
   turn,
+  mode,
   onPickOption,
   onPushback,
   onDrillOutlet,
 }: {
   turn: AiTurn;
+  mode: ChatMode;
   onPickOption: (option: ConversationOption, investigation: Investigation) => void;
   onPushback: (note: string) => void;
   onDrillOutlet: (outletId: string) => void;
@@ -676,9 +921,11 @@ function AiTurnView({
         <p className="text-[15px] leading-[1.55] text-ink">{response.text}</p>
 
         {response.recurringFlag && (
-          <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-[11.5px] font-medium text-warning">
-            <RotateCcw className="h-3 w-3" strokeWidth={2.5} />
-            <span>{response.recurringFlag}</span>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning-soft/40 px-3 py-1">
+            <RotateCcw className="h-3 w-3 text-warning" strokeWidth={2.5} />
+            <span className="text-[11px] font-medium text-ink">
+              {response.recurringFlag}
+            </span>
           </div>
         )}
 
@@ -699,9 +946,15 @@ function AiTurnView({
         {response.caveat && (
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-warning-soft/40 px-3 py-2">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" strokeWidth={2.25} />
-            <p className="text-[12px] leading-snug text-ink-muted">{response.caveat}</p>
+            <p className="text-[11px] leading-snug text-ink-muted">{response.caveat}</p>
           </div>
         )}
+
+        <ConfidenceRow
+          mode={mode}
+          investigation={investigation}
+          sourcesNote={response.sourcesLine}
+        />
 
         {response.reveal && (
           <div className="mt-4">
@@ -714,12 +967,7 @@ function AiTurnView({
 
         {showFooter && (
           <div className="mt-3 flex flex-wrap items-center gap-3 text-[10.5px] text-ink-subtle">
-            {response.sourcesLine && (
-              <span className="inline-flex items-center gap-1.5">
-                <Database className="h-3 w-3" strokeWidth={2.25} />
-                <span>Sources · {response.sourcesLine}</span>
-              </span>
-            )}
+            {/* Sources moved into ConfidenceRow above to keep one place for trust signals. */}
             <ThumbsRow
               state={feedback}
               onUp={onThumbsUp}
@@ -775,7 +1023,7 @@ function ThumbsRow({
   }
   if (state === "awaiting-note") {
     return (
-      <span className="inline-flex items-center gap-1 text-warning">
+      <span className="inline-flex items-center gap-1 text-ink-muted">
         <Info className="h-3 w-3" strokeWidth={2.5} />
         <span>Tell me what I missed below</span>
       </span>
@@ -788,7 +1036,7 @@ function ThumbsRow({
         type="button"
         aria-label="Helpful"
         onClick={onUp}
-        className="grid h-5 w-5 place-items-center rounded text-ink-subtle transition-colors hover:bg-positive-soft hover:text-positive"
+        className="grid h-5 w-5 place-items-center rounded text-ink-subtle transition-colors hover:bg-accent-softer hover:text-accent-ink"
       >
         <ThumbsUp className="h-3 w-3" strokeWidth={2.25} />
       </button>
@@ -796,7 +1044,7 @@ function ThumbsRow({
         type="button"
         aria-label="Not helpful"
         onClick={onDown}
-        className="grid h-5 w-5 place-items-center rounded text-ink-subtle transition-colors hover:bg-negative-soft hover:text-negative"
+        className="grid h-5 w-5 place-items-center rounded text-ink-subtle transition-colors hover:bg-accent-softer hover:text-accent-ink"
       >
         <ThumbsDown className="h-3 w-3" strokeWidth={2.25} />
       </button>
@@ -811,7 +1059,7 @@ function FeedbackNotePanel({
   onSubmit: (note: string) => void;
   onCancel: () => void;
 }) {
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState("I knew Karan was off Saturday");
 
   const submit = () => {
     const trimmed = note.trim();
@@ -820,9 +1068,9 @@ function FeedbackNotePanel({
   };
 
   return (
-    <div className="mt-3 rounded-xl border border-warning/30 bg-warning-soft/40 p-3 shimmer-in">
-      <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-warning">
-        <ThumbsDown className="h-3 w-3" strokeWidth={2.5} />
+    <div className="mt-3 rounded-lg border border-line bg-canvas p-3 shimmer-in">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink">
+        <ThumbsDown className="h-3 w-3 text-ink-muted" strokeWidth={2.5} />
         <span>What should I have caught?</span>
       </div>
       <div className="mt-1 text-[11px] text-ink-muted leading-snug">
@@ -843,7 +1091,7 @@ function FeedbackNotePanel({
             }
           }}
           placeholder='e.g. "I knew Karan was off Saturday"'
-          className="flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_3px_rgba(59,130,246,0.08)]"
+          className="flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_3px_rgba(59,130,246,0.08)]"
         />
         <button
           type="button"
@@ -991,7 +1239,7 @@ function TurnScopeChip({ scope }: { scope: Scope }) {
       : `${scopeShortLabel(scope)} · ${count} of ${total}`;
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted/60 px-2 py-0.5 text-[10px] font-medium text-ink-muted"
+      className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-muted/60 px-2 py-0.5 text-[10.5px] font-medium text-ink-muted"
       title={`Answer scoped to ${scopeProportion(scope)}`}
     >
       <Icon className="h-2.5 w-2.5" strokeWidth={2.5} />
@@ -1023,7 +1271,7 @@ function DecisionOptionsList({ options }: { options: DecisionOption[] }) {
           >
             <div className="flex items-center gap-2 flex-wrap">
               <span
-                className={`inline-flex items-center gap-1 rounded-md ${t.bg} ${t.text} px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider`}
+                className={`inline-flex items-center gap-1 rounded-md ${t.bg} ${t.text} px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider`}
               >
                 <t.Icon className="h-2.5 w-2.5" strokeWidth={2.5} />
                 {t.label}
@@ -1033,10 +1281,10 @@ function DecisionOptionsList({ options }: { options: DecisionOption[] }) {
                 {opt.projectedImpact}
               </span>
             </div>
-            <div className="mt-1.5 text-[13.5px] font-semibold text-ink leading-snug">
+            <div className="mt-1.5 text-[13px] font-semibold text-ink leading-snug">
               {opt.title}
             </div>
-            <div className="mt-0.5 text-[12px] text-ink-muted leading-snug">
+            <div className="mt-0.5 text-[11px] text-ink-muted leading-snug">
               {opt.detail}
             </div>
           </div>
@@ -1057,13 +1305,13 @@ function ActConfirmation({ option }: { option: DecisionOption }) {
         strokeWidth={2.25}
       />
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-semibold text-ink leading-snug">
+        <div className="text-[13px] font-semibold text-ink leading-snug">
           {option.title}
         </div>
-        <div className="mt-0.5 text-[11.5px] text-ink-muted">{option.detail}</div>
+        <div className="mt-0.5 text-[11px] text-ink-muted">{option.detail}</div>
         <div className="mt-1.5 flex items-center gap-2 flex-wrap">
           <span
-            className={`inline-flex items-center gap-1 rounded-md ${t.bg} ${t.text} px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider`}
+            className={`inline-flex items-center gap-1 rounded-md ${t.bg} ${t.text} px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider`}
           >
             <t.Icon className="h-2.5 w-2.5" strokeWidth={2.5} />
             {t.label}
@@ -1175,7 +1423,7 @@ function ChatComposer({
         {isListening && interim && (
           <div className="mb-2 flex items-center gap-2 rounded-lg bg-accent-softer px-3 py-2 shimmer-in">
             <span className="pulse-dot inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-            <span className="text-[12.5px] italic text-accent-ink">{interim}</span>
+            <span className="text-[13px] italic text-accent-ink">{interim}</span>
           </div>
         )}
         <div className="group flex items-center gap-2 rounded-xl border border-line bg-surface pl-4 pr-2 py-2 shadow-[0_1px_2px_rgba(20,22,28,0.03)] transition-all focus-within:border-accent/40 focus-within:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]">
@@ -1195,7 +1443,7 @@ function ChatComposer({
             placeholder={
               isListening ? "Listening… speak now" : "Ask anything — or tap the mic"
             }
-            className="flex-1 bg-transparent text-[14px] text-ink placeholder:text-ink-subtle focus:outline-none"
+            className="flex-1 bg-transparent text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none"
           />
           <button
             type="button"
@@ -1284,7 +1532,7 @@ function BriefView({
         <button
           type="button"
           onClick={onBack}
-          className="group flex items-center gap-1 text-[12.5px] text-ink-muted transition-colors hover:text-ink"
+          className="group flex items-center gap-1 text-[13px] text-ink-muted transition-colors hover:text-ink"
         >
           <ArrowLeft
             className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5"
@@ -1298,10 +1546,10 @@ function BriefView({
             <Mail className="h-4 w-4 text-white" strokeWidth={2.5} />
           </span>
           <div>
-            <div className="text-[16px] font-semibold text-ink leading-tight">
+            <div className="text-[15px] font-semibold text-ink leading-tight">
               Draft note for {investigation.brief.to}
             </div>
-            <div className="text-[11.5px] text-ink-muted">
+            <div className="text-[11px] text-ink-muted">
               I&rsquo;ve drafted the findings. Add your comments — sends via email +
               WhatsApp.
             </div>
@@ -1312,13 +1560,13 @@ function BriefView({
           <div>
             <Label>Send to</Label>
             <div className="rounded-xl border border-line px-3.5 py-3">
-              <div className="text-[13.5px] font-semibold text-ink">
+              <div className="text-[13px] font-semibold text-ink">
                 {investigation.brief.to}
               </div>
-              <div className="text-[11.5px] text-ink-muted">
+              <div className="text-[11px] text-ink-muted">
                 {investigation.brief.role}
               </div>
-              <div className="mt-3 space-y-1.5">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <ChannelToggle
                   kind="email"
                   label="Email"
@@ -1348,7 +1596,7 @@ function BriefView({
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
+              className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13px] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
             />
           </div>
 
@@ -1363,7 +1611,7 @@ function BriefView({
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={10}
-              className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
+              className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13px] leading-[1.55] text-ink transition-all focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
             />
           </div>
 
@@ -1374,7 +1622,7 @@ function BriefView({
               onChange={(e) => setOwnerNote(e.target.value)}
               rows={3}
               placeholder="Anything you want to add before this goes out…"
-              className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-ink transition-all placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
+              className="w-full resize-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[13px] leading-[1.55] text-ink transition-all placeholder:text-ink-subtle focus:border-accent/40 focus:outline-none focus:shadow-[0_0_0_4px_rgba(59,130,246,0.08)]"
             />
           </div>
 
@@ -1386,7 +1634,7 @@ function BriefView({
               className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-accent"
             />
             <div>
-              <div className="text-[12.5px] font-medium text-ink">
+              <div className="text-[13px] font-medium text-ink">
                 Attach evidence summary
               </div>
               <div className="text-[11px] text-ink-muted">
@@ -1405,7 +1653,7 @@ function BriefView({
                 <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
                   Follow-up scheduled
                 </div>
-                <div className="mt-0.5 text-[12.5px] text-ink">
+                <div className="mt-0.5 text-[13px] text-ink">
                   {investigation.brief.checkpoint}
                 </div>
               </div>
@@ -1424,7 +1672,7 @@ function BriefView({
               type="button"
               onClick={canSend ? onSend : undefined}
               disabled={!canSend}
-              className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+              className="group flex items-center gap-1.5 rounded-xl ai-gradient px-4 py-2 text-[13px] font-semibold text-white shadow-[0_4px_14px_rgba(59,130,246,0.25)] transition-all enabled:hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
             >
               <Send className="h-3.5 w-3.5" strokeWidth={2.5} />
               {sendEmail && sendWhatsApp
@@ -1460,37 +1708,26 @@ function ChannelToggle({
     <button
       type="button"
       onClick={onToggle}
-      className={`group flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-all ${
+      title={`${label} · ${value}`}
+      className={`group inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-left transition-colors ${
         checked
-          ? "border-accent/40 bg-accent-softer"
-          : "border-line hover:border-accent/30"
+          ? "border-accent/40 bg-accent-softer text-accent-ink"
+          : "border-line bg-surface text-ink-muted hover:border-accent/30"
       }`}
     >
       <span
-        className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${
+        className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full ${
           checked
-            ? kind === "whatsapp"
-              ? "bg-positive-soft text-positive"
-              : "bg-accent-soft text-accent-ink"
-            : "bg-surface-muted text-ink-subtle"
+            ? "bg-accent text-white"
+            : "border border-line-strong bg-surface"
         }`}
       >
-        <Icon className="h-3.5 w-3.5" strokeWidth={2.5} />
+        {checked && <Check className="h-2 w-2" strokeWidth={3.5} />}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="text-[12.5px] font-semibold text-ink leading-tight">
-          {label}
-        </div>
-        <div className="text-[11px] text-ink-muted truncate">{value}</div>
-      </div>
-      <span
-        className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
-          checked
-            ? "border-accent bg-accent text-white"
-            : "border-line-strong bg-surface"
-        }`}
-      >
-        {checked && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
+      <Icon className="h-3 w-3 shrink-0" strokeWidth={2.5} />
+      <span className="text-[11px] font-semibold">{label}</span>
+      <span className="truncate text-[11px] text-ink-subtle max-w-[180px]">
+        {value}
       </span>
     </button>
   );
@@ -1521,7 +1758,7 @@ function SentConfirmation({
         <h3 className="mt-4 text-[20px] font-semibold tracking-tight text-ink">
           Brief sent
         </h3>
-        <p className="mt-1.5 text-[13.5px] text-ink-muted">
+        <p className="mt-1.5 text-[13px] text-ink-muted">
           Sent to{" "}
           <span className="font-medium text-ink">{investigation.brief.to}</span>{" "}
           via {investigation.brief.channels.join(" + ")}.
@@ -1540,7 +1777,7 @@ function SentConfirmation({
               <div className="mt-0.5 text-[13px] text-ink">
                 {investigation.brief.checkpoint}.
               </div>
-              <div className="mt-1 text-[11.5px] text-ink-subtle">
+              <div className="mt-1 text-[11px] text-ink-subtle">
                 You will see the result in Tuesday&rsquo;s morning briefing.
               </div>
             </div>

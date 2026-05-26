@@ -26,7 +26,7 @@ export function ComparisonTable({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-line bg-surface px-4 py-6 text-center text-[12.5px] text-ink-muted">
+      <div className="rounded-xl border border-line bg-surface px-4 py-6 text-center text-[13px] text-ink-muted">
         No outlets in this scope.
       </div>
     );
@@ -40,7 +40,7 @@ export function ComparisonTable({
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="grid grid-cols-[1.5fr_1.6fr_0.9fr_0.5fr] items-center gap-3 border-b border-line bg-surface-muted/40 px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <div className="grid grid-cols-[1.5fr_1.6fr_0.9fr_0.5fr] items-center gap-3 border-b border-line bg-surface-muted/40 px-3.5 py-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         <div>Outlet</div>
         <div>Weekend Δ vs prior</div>
         <div className="text-right">Today vs target</div>
@@ -129,7 +129,7 @@ function DeltaBar({
       </div>
       <div className="w-12 shrink-0 text-right">
         <span
-          className={`tabular text-[12px] font-semibold ${
+          className={`tabular text-[11px] font-semibold ${
             positive
               ? "text-positive"
               : status === "critical"
@@ -152,7 +152,7 @@ function TargetHit({ pct }: { pct: number }) {
   return (
     <div className="flex items-center justify-end gap-1">
       <Icon className={`h-3 w-3 ${tone}`} strokeWidth={2.25} />
-      <span className={`tabular text-[12px] font-semibold ${tone}`}>{pct}%</span>
+      <span className={`tabular text-[11px] font-semibold ${tone}`}>{pct}%</span>
     </div>
   );
 }
@@ -240,7 +240,7 @@ function Stat({
       : "text-ink";
   return (
     <div>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </div>
       <div className="mt-1 flex items-baseline gap-1.5">
@@ -306,15 +306,15 @@ function MoverCard({
   const text = positive ? "text-positive" : "text-negative";
   return (
     <div className="rounded-lg border border-line/70 bg-surface px-2.5 py-2">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+      <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
         {label}
       </div>
-      <div className="mt-1 truncate text-[12.5px] font-semibold text-ink leading-tight">
+      <div className="mt-1 truncate text-[13px] font-semibold text-ink leading-tight">
         {name}
       </div>
       <div className={`mt-0.5 flex items-center gap-0.5 ${text}`}>
         <Icon className="h-3 w-3" strokeWidth={2.5} />
-        <span className="tabular text-[11.5px] font-semibold">
+        <span className="tabular text-[11px] font-semibold">
           {positive ? "+" : ""}
           {delta.toFixed(1)}% vs last week
         </span>
